@@ -1,0 +1,4632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>蓝蓝小金鱼</title>
+
+  <!-- Google Fonts: 中文衬线 Noto Serif SC + 西文/数字衬线 Cormorant Garamond -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F5F4F0',
+            ink: '#181818',
+            muted: '#76736E',
+            hairline: '#E4E1DA',
+            notice: '#EFEDE8',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', '"Noto Serif SC"', 'Georgia', 'serif'],
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-paper: #F5F4F0;
+      --bg-desk: #EAE8E2;
+      --text-ink: #181818;
+      --text-muted: #76736E;
+      --border-hairline: #E4E1DA;
+      --bg-notice: #EFEDE8;
+      --ease-out-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --canvas-max: 430px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: var(--bg-paper);
+      color: var(--text-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-paper);
+      color: var(--text-ink);
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    /* 桌面端：居中 430px 画册画布，外围铺极淡温润纸桌底色 */
+    @media (min-width: 480px) {
+      body {
+        background-color: var(--bg-desk);
+      }
+      .app-canvas {
+        border-left: 1px solid var(--border-hairline);
+        border-right: 1px solid var(--border-hairline);
+        box-shadow: 0 0 40px rgba(24, 24, 24, 0.03);
+      }
+    }
+
+    .app-canvas {
+      position: relative;
+      width: 100%;
+      max-width: var(--canvas-max);
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-paper);
+      padding-bottom: max(44px, env(safe-area-inset-bottom));
+      touch-action: pan-y;
+    }
+
+    .font-editorial {
+      font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, "Songti SC", serif;
+    }
+
+    /* 极简单行交互式毛玻璃吸顶栏 */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 50px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: rgba(245, 244, 240, 0);
+      border-bottom: 1px solid rgba(230, 227, 220, 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition:
+        background-color 360ms var(--ease-out-smooth),
+        border-color 360ms var(--ease-out-smooth),
+        backdrop-filter 360ms var(--ease-out-smooth),
+        -webkit-backdrop-filter 360ms var(--ease-out-smooth);
+    }
+
+    .top-bar.is-frosted {
+      background-color: rgba(245, 244, 240, 0.8);
+      border-bottom-color: rgba(230, 227, 220, 0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.14em;
+      color: var(--text-ink);
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .top-tabs {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .tab-btn {
+      position: relative;
+      height: 100%;
+      padding: 0 1px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      transition: color 340ms var(--ease-out-smooth);
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active {
+      color: var(--text-ink);
+    }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background-color: var(--text-ink);
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      transition:
+        transform 360ms var(--ease-out-smooth),
+        width 360ms var(--ease-out-smooth);
+    }
+
+    /* 标签面板平滑切换（严格零跳动，保持原生纵向滑动） */
+    .tab-panel {
+      display: none;
+      opacity: 0;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      transition: opacity 320ms var(--ease-out-smooth);
+    }
+
+    .tab-panel.is-visible {
+      display: block;
+    }
+
+    .tab-panel.is-shown {
+      opacity: 1;
+    }
+
+    /* 作品集：全员统一 3:4 极紧双列照片墙（8px 间距，4px 克制圆角，四边严丝合缝） */
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px 10px 36px;
+    }
+
+    .album-card {
+      display: block;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .album-cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 4px;
+      background-color: #EAE7E0;
+      overflow: hidden;
+    }
+
+    .album-cover-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 25%;
+      user-select: none;
+      -webkit-user-drag: none;
+      opacity: 0;
+      transition: opacity 400ms var(--ease-out-smooth);
+    }
+
+    .album-cover-img.is-loaded {
+      opacity: 1;
+    }
+
+    .album-card:active .album-cover-img.is-loaded {
+      opacity: 0.92;
+    }
+
+    /* 封面底部动态数量（1~5个）末端渐隐缩小圆点提示（无底框无边框无文字） */
+    .album-cover-dots {
+      position: absolute;
+      left: 50%;
+      bottom: 9px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+    }
+
+    .album-cover-dot {
+      display: block;
+      flex: 0 0 auto;
+      border-radius: 9999px;
+    }
+
+    /* ============================================================
+       方案 A：上方主图 + 下方扇形摊牌全屏覆盖层
+       ============================================================ */
+    .album-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      background-color: #F5F2EB;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 380ms var(--ease-out-smooth),
+        background-color 520ms var(--ease-out-smooth),
+        visibility 380ms linear;
+      overscroll-behavior: contain;
+    }
+
+    .album-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .album-overlay-inner {
+      width: 100%;
+      max-width: var(--canvas-max);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    /* 上方主图区（顶部纯留白，无文字标题干扰，轻点空白处即可退出） */
+    .stage-area {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 22px 10px;
+      touch-action: pan-y;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .stage-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      transition: transform 380ms var(--ease-out-smooth);
+    }
+
+    .stage-track.no-transition {
+      transition: none;
+    }
+
+    /* 贴合原图比例的主图相框：完整展示 2:3 等原图比例不做裁切，并保持放大镜紧贴照片右下角 */
+    .stage-frame {
+      position: relative;
+      --stage-ratio: 0.75;
+      --stage-max-h: min(58dvh, 460px, calc(100dvh - 220px));
+      width: min(100%, calc(var(--stage-max-h) * var(--stage-ratio)));
+      aspect-ratio: var(--stage-ratio);
+      max-height: var(--stage-max-h);
+      max-width: 100%;
+      background-color: #E7E4DC;
+      box-shadow: 0 12px 34px rgba(24, 24, 24, 0.08);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .stage-frame.is-dragging {
+      cursor: grabbing;
+    }
+
+    .stage-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      opacity: 0;
+      transition: opacity 400ms var(--ease-out-smooth);
+      will-change: opacity;
+    }
+
+    .stage-img.is-current {
+      opacity: 1;
+      z-index: 2;
+    }
+
+    .stage-img.is-fading-out {
+      opacity: 0;
+      z-index: 1;
+    }
+
+    /* 照片右下角极简细线放大镜提示 */
+    .stage-zoom-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 5;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      background-color: rgba(24, 24, 24, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: rgba(255, 255, 255, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      transition:
+        background-color 280ms var(--ease-out-smooth),
+        opacity 280ms var(--ease-out-smooth);
+    }
+
+    .stage-zoom-btn:hover {
+      background-color: rgba(24, 24, 24, 0.44);
+    }
+
+    /* 下方扇形摊牌区（纯无边照片叠放，柔和投影区分层次） */
+    .fan-area {
+      flex: 0 0 156px;
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 16px;
+      overflow: visible;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .fan-deck {
+      position: relative;
+      width: 100%;
+      height: 128px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .fan-card {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      width: 68px;
+      aspect-ratio: 3 / 4;
+      margin-left: -34px;
+      padding: 0;
+      border: none;
+      outline: none;
+      background-color: #E7E4DC;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+      cursor: pointer;
+      transform-origin: center bottom;
+      /* 初始收拢在底部中心 */
+      opacity: 0;
+      transform: translate3d(0px, 34px, 0px) rotate(0deg) translateY(0px);
+      transition:
+        transform 460ms var(--ease-out-smooth),
+        opacity 380ms var(--ease-out-smooth),
+        box-shadow 360ms var(--ease-out-smooth);
+      will-change: transform, opacity;
+    }
+
+    .fan-card:focus,
+    .fan-card:focus-visible {
+      border: none;
+      outline: none;
+    }
+
+    /* 展开到位：零回弹，柔和投影 + 轻微降低未选中透明度 */
+    .fan-deck.is-fanned .fan-card {
+      opacity: 0.88;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      transform:
+        translate3d(var(--fan-x, 0px), var(--fan-y, 0px), 0px)
+        rotate(var(--fan-rot, 0deg))
+        translateY(0px);
+    }
+
+    /* 当前选中：无任何描边，仅平滑轻抬 14px + 层级置顶 + 加深自然投影 + 100% 不透明度 */
+    .fan-deck.is-fanned .fan-card.is-active {
+      opacity: 1;
+      border: none;
+      outline: none;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
+      transform:
+        translate3d(var(--fan-x, 0px), var(--fan-y, 0px), 0px)
+        rotate(var(--fan-rot, 0deg))
+        translateY(-14px);
+    }
+
+    .fan-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      opacity: 0;
+      transition: opacity 400ms var(--ease-out-smooth);
+    }
+
+    .fan-card img.is-loaded {
+      opacity: 1;
+    }
+
+    /* ============================================================
+       纯黑全屏灯箱（无关闭按钮，点任意处或下拉缩小关闭，左右滑切）
+       ============================================================ */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      visibility: hidden;
+      pointer-events: none;
+      touch-action: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .lightbox.is-open {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .lightbox-backdrop {
+      position: absolute;
+      inset: 0;
+      background-color: #000000;
+      opacity: 0;
+      transition: opacity 320ms var(--ease-out-smooth);
+      will-change: opacity;
+    }
+
+    .lightbox.is-open .lightbox-backdrop {
+      opacity: 1;
+    }
+
+    .lightbox-backdrop.no-transition {
+      transition: none;
+    }
+
+    .lightbox-viewport {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      cursor: pointer;
+    }
+
+    .lightbox-media-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.92);
+      transition:
+        transform 340ms var(--ease-out-smooth),
+        opacity 320ms var(--ease-out-smooth);
+      will-change: transform, opacity;
+    }
+
+    .lightbox.is-open .lightbox-media-wrap {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .lightbox-media-wrap.no-transition {
+      transition: none;
+    }
+
+    .lightbox-img {
+      max-width: 100vw;
+      max-height: 100dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+      transition: opacity 240ms var(--ease-out-smooth);
+    }
+
+    /* ============================================================
+       约拍须知：设备说明 + 2x2 细线价目表 + 提示框 + 互斥手风琴
+       ============================================================ */
+    .guide-wrap {
+      padding: 20px 18px 36px;
+    }
+
+    .equipment-info {
+      margin: 0 0 16px;
+      font-size: 12px;
+      line-height: 1.7;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .rate-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border-hairline);
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .rate-cell {
+      padding: 18px 14px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      background-color: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rate-label {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .rate-price {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      color: var(--text-ink);
+    }
+
+    .rate-amount {
+      font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .rate-unit {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .notice-box {
+      margin-top: 20px;
+      padding: 14px 15px;
+      background-color: var(--bg-notice);
+      border: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      line-height: 1.8;
+      letter-spacing: 0.03em;
+      color: var(--text-ink);
+    }
+
+    .accordion-list {
+      margin-top: 24px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .accordion-item {
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .accordion-trigger {
+      width: 100%;
+      padding: 16px 2px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-ink);
+    }
+
+    .accordion-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .accordion-num {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 14px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .accordion-slash {
+      font-size: 11px;
+      color: #BEB9B0;
+    }
+
+    .accordion-title {
+      font-size: 13.5px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: var(--text-ink);
+    }
+
+    /* 极简细线加减号指示器 */
+    .accordion-icon {
+      position: relative;
+      flex: 0 0 12px;
+      width: 12px;
+      height: 12px;
+    }
+
+    .accordion-icon::before,
+    .accordion-icon::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 12px;
+      height: 1px;
+      background-color: var(--text-muted);
+      transition:
+        transform 340ms var(--ease-out-smooth),
+        opacity 280ms var(--ease-out-smooth),
+        background-color 280ms var(--ease-out-smooth);
+    }
+
+    .accordion-icon::after {
+      transform: rotate(90deg);
+    }
+
+    .accordion-item.is-expanded .accordion-icon::before {
+      background-color: var(--text-ink);
+    }
+
+    .accordion-item.is-expanded .accordion-icon::after {
+      transform: rotate(0deg);
+      opacity: 0;
+    }
+
+    /* CSS Grid 丝滑零跳动折叠面板 */
+    .accordion-body-grid {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 380ms var(--ease-out-smooth);
+    }
+
+    .accordion-item.is-expanded .accordion-body-grid {
+      grid-template-rows: 1fr;
+    }
+
+    .accordion-body-inner {
+      overflow: hidden;
+    }
+
+    .accordion-content {
+      margin: 0;
+      padding: 0 2px 18px;
+      font-size: 12.5px;
+      line-height: 1.9;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 320ms var(--ease-out-smooth);
+    }
+
+    .accordion-item.is-expanded .accordion-content {
+      opacity: 1;
+    }
+
+    .guide-footer {
+      margin-top: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .contact-copy-trigger {
+      margin: 0;
+      padding: 4px 6px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.6;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 280ms var(--ease-out-smooth);
+    }
+
+    .contact-copy-trigger:hover,
+    .contact-copy-trigger:active {
+      color: var(--text-ink);
+    }
+
+    .copy-feedback {
+      margin-top: 4px;
+      height: 16px;
+      font-size: 11px;
+      line-height: 16px;
+      letter-spacing: 0.1em;
+      color: #9A968F;
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 340ms var(--ease-out-smooth);
+    }
+
+    .copy-feedback.is-visible {
+      opacity: 1;
+    }
+
+    /* 作品集右下角极简返回顶部按钮（贴合居中画布右下角内侧，轻盈微毛玻璃质感） */
+    .back-to-top-btn {
+      position: fixed;
+      bottom: max(24px, calc(16px + env(safe-area-inset-bottom)));
+      right: max(16px, calc(50% - var(--canvas-max) / 2 + 16px));
+      z-index: 25;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 9999px;
+      background-color: rgba(245, 244, 240, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(230, 227, 220, 0.8);
+      box-shadow: 0 4px 14px rgba(24, 24, 24, 0.06);
+      color: var(--text-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 6px, 0);
+      transition:
+        opacity 340ms var(--ease-out-smooth),
+        transform 340ms var(--ease-out-smooth),
+        visibility 340ms linear;
+    }
+
+    .back-to-top-btn.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .back-to-top-btn:active {
+      opacity: 0.78;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-canvas">
+    <!-- 极简单行交互式毛玻璃吸顶栏 -->
+    <header id="topBar" class="top-bar">
+      <h1 id="photographerName" class="brand-title font-editorial"></h1>
+
+      <nav class="top-tabs" aria-label="主导航">
+        <button
+          type="button"
+          id="tabBtnPortfolio"
+          class="tab-btn is-active font-editorial"
+          data-tab="portfolio"
+          aria-selected="true"
+        >
+          作品集
+        </button>
+        <button
+          type="button"
+          id="tabBtnGuide"
+          class="tab-btn font-editorial"
+          data-tab="guide"
+          aria-selected="false"
+        >
+          约拍须知
+        </button>
+        <div id="tabIndicator" class="tab-indicator" aria-hidden="true"></div>
+      </nav>
+    </header>
+
+    <!-- 主内容区 -->
+    <main>
+      <!-- 标签一：作品集 -->
+      <section id="panelPortfolio" class="tab-panel is-visible is-shown" aria-label="作品集">
+        <div id="albumGrid" class="album-grid grid grid-cols-2 gap-[8px]"></div>
+      </section>
+
+      <!-- 标签二：约拍须知 -->
+      <section id="panelGuide" class="tab-panel" aria-label="约拍须知">
+        <div class="guide-wrap">
+          <!-- 设备说明 -->
+          <p id="equipmentInfo" class="equipment-info"></p>
+
+          <!-- 2x2 细线价目表 -->
+          <div id="rateGrid" class="rate-grid"></div>
+
+          <!-- 底线提示框 -->
+          <div id="noticeBox" class="notice-box"></div>
+
+          <!-- 4 条极简互斥手风琴折叠细则 -->
+          <div id="accordionList" class="accordion-list"></div>
+
+          <!-- 底部联系方式与隐形轻点复制 -->
+          <footer class="guide-footer">
+            <button type="button" id="contactCopyBtn" class="contact-copy-trigger"></button>
+            <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <!-- 作品集右下角极简返回顶部按钮 -->
+    <button
+      type="button"
+      id="backToTopBtn"
+      class="back-to-top-btn bg-[#F5F4F0]/85 backdrop-blur-md border border-[#E6E3DC]/80"
+      aria-label="返回顶部"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M8 12.5V3.5M4.25 7.25L8 3.5L11.75 7.25"
+          stroke="#181818"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ============================================================
+       相册全屏覆盖层（方案 A：上方纯图主视区 + 下方无边扇形摊牌，无任何文字干扰）
+       ============================================================ -->
+  <div
+    id="albumOverlay"
+    class="album-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-label="相册画廊"
+  >
+    <div class="album-overlay-inner">
+      <!-- 上方主图展示与滑动区 -->
+      <div id="stageArea" class="stage-area">
+        <div id="stageTrack" class="stage-track">
+          <div id="stageFrame" class="stage-frame">
+            <img id="stageImgA" class="stage-img" src="" alt="" draggable="false" />
+            <img id="stageImgB" class="stage-img" src="" alt="" draggable="false" />
+
+            <!-- 仅在照片右下角保留极简细线放大镜提示 -->
+            <button
+              type="button"
+              id="stageZoomBtn"
+              class="stage-zoom-btn"
+              aria-label="全屏查看照片"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="7.1" cy="7.1" r="4.3" stroke="currentColor" stroke-width="1.15" />
+                <path d="M10.35 10.35L13.5 13.5" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下方扇形摊牌区 -->
+      <div class="fan-area">
+        <div id="fanDeck" class="fan-deck" role="tablist" aria-label="相册缩略图"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       纯黑全屏灯箱（无关闭按钮：点任意处关闭 / 左右滑切 / 下拉关闭）
+       ============================================================ -->
+  <div
+    id="lightbox"
+    class="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-label="全屏照片预览"
+  >
+    <div id="lightboxBackdrop" class="lightbox-backdrop"></div>
+    <div id="lightboxViewport" class="lightbox-viewport">
+      <div id="lightboxMediaWrap" class="lightbox-media-wrap">
+        <img id="lightboxImg" class="lightbox-img" src="" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       SITE_CONFIG —— 全站内容集中配置区
+       后续替换成本地照片时，只需修改下方 albums 中的 cover 与 photos 路径
+       例如：cover: './photos/album1/01.jpg', photos: ['./photos/album1/01.jpg', ...]
+       ========================================================================= */
+    const SITE_CONFIG = {
+      // 摄影师名称（展示于页面顶部居中）
+      photographerName: '蓝蓝小金鱼',
+
+      // 作品集相册数据（来自 ./客图 各子文件夹，按文件夹名排序）
+      // 规则：竖屏优先且首图为精选封面，横屏照片统一排在后面；title 仅作代码备注不渲染到页面
+      // ambientTint 为贴合封面色调的极低饱和度画廊氛围底色
+      albums: [
+        {
+          id: '2026-11-28',
+          title: '2026-11-28 秋日枫叶人像',
+          ambientTint: '#F4EFE6', // 暖秋燕麦米（贴合金黄枫叶与暖棕毛衣）
+          cover: './客图/2026-11-28/06.jpg',
+          photos: [
+            './客图/2026-11-28/06.jpg',
+            './客图/2026-11-28/02.jpg',
+            './客图/2026-11-28/03.jpg',
+            './客图/2026-11-28/04.jpg',
+            './客图/2026-11-28/01.jpg',
+            './客图/2026-11-28/05.jpg',
+          ],
+        },
+        {
+          id: '2026-11-30',
+          title: '2026-11-30 草坪林间胶片人像',
+          ambientTint: '#ECEFE9', // 浅雾鼠尾草灰绿（贴合草坪胶片氛围）
+          cover: './客图/2026-11-30/01.jpg',
+          photos: [
+            './客图/2026-11-30/01.jpg',
+            './客图/2026-11-30/02.jpg',
+          ],
+        },
+        {
+          id: '2026-12-01',
+          title: '2026-12-01 午后露台与咖啡馆',
+          ambientTint: '#F3EEE9', // 暖粉砂陶米（贴合梧桐日光与柔粉针织）
+          cover: './客图/2026-12-01/02.jpg',
+          photos: [
+            './客图/2026-12-01/02.jpg',
+            './客图/2026-12-01/04.jpg',
+            './客图/2026-12-01/06.jpg',
+            './客图/2026-12-01/05.jpg',
+            './客图/2026-12-01/07.jpg',
+            './客图/2026-12-01/03.jpg',
+          ],
+        },
+        {
+          id: '2026-12-03',
+          title: '2026-12-03 奶油绣球室内人像',
+          ambientTint: '#F4EFEA', // 香槟奶杏白（贴合奶油墙面与浅粉绣球）
+          cover: './客图/2026-12-03/04.jpg',
+          photos: [
+            './客图/2026-12-03/04.jpg',
+            './客图/2026-12-03/05.jpg',
+            './客图/2026-12-03/02.jpg',
+            './客图/2026-12-03/03.jpg',
+          ],
+        },
+        {
+          id: '2026-12-24',
+          title: '2026-12-24 圣诞星光白裙人像',
+          ambientTint: '#EEF0EC', // 清冷香槟雾灰（贴合银白星光树与夜色玻璃）
+          cover: './客图/2026-12-24/03.jpg',
+          photos: [
+            './客图/2026-12-24/03.jpg',
+            './客图/2026-12-24/01.jpg',
+            './客图/2026-12-24/04.jpg',
+            './客图/2026-12-24/02.jpg',
+          ],
+        },
+        {
+          id: '2026-12-27',
+          title: '2026-12-27 暖冬斗篷圣诞树',
+          ambientTint: '#F2EFE9', // 温润羊绒米灰（贴合米色斗篷与暖金丝带）
+          cover: './客图/2026-12-27/05.jpg',
+          photos: [
+            './客图/2026-12-27/05.jpg',
+            './客图/2026-12-27/04.jpg',
+            './客图/2026-12-27/02.jpg',
+            './客图/2026-12-27/03.jpg',
+            './客图/2026-12-27/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-06',
+          title: '客图2/2025-01-06',
+          ambientTint: '#F3F0EE',
+          cover: './客图2/2025-01-06/02.jpg',
+          photos: [
+            './客图2/2025-01-06/02.jpg',
+            './客图2/2025-01-06/04.jpg',
+            './客图2/2025-01-06/03.jpg',
+            './客图2/2025-01-06/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-09',
+          title: '客图2/2025-01-09',
+          ambientTint: '#F5F0EE',
+          cover: './客图2/2025-01-09/03.jpg',
+          photos: [
+            './客图2/2025-01-09/03.jpg',
+            './客图2/2025-01-09/02.jpg',
+            './客图2/2025-01-09/04.jpg',
+            './客图2/2025-01-09/05.jpg',
+            './客图2/2025-01-09/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-11',
+          title: '客图2/2025-01-11',
+          ambientTint: '#F5F0EC',
+          cover: './客图2/2025-01-11/04.jpg',
+          photos: [
+            './客图2/2025-01-11/04.jpg',
+            './客图2/2025-01-11/02.jpg',
+            './客图2/2025-01-11/03.jpg',
+            './客图2/2025-01-11/05.jpg',
+            './客图2/2025-01-11/06.jpg',
+            './客图2/2025-01-11/07.jpg',
+            './客图2/2025-01-11/08.jpg',
+            './客图2/2025-01-11/09.jpg',
+            './客图2/2025-01-11/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-13',
+          title: '客图2/2025-01-13',
+          ambientTint: '#F4F1EE',
+          cover: './客图2/2025-01-13/06.jpg',
+          photos: [
+            './客图2/2025-01-13/06.jpg',
+            './客图2/2025-01-13/02.jpg',
+            './客图2/2025-01-13/03.jpg',
+            './客图2/2025-01-13/04.jpg',
+            './客图2/2025-01-13/05.jpg',
+            './客图2/2025-01-13/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-15',
+          title: '客图2/2025-01-15',
+          ambientTint: '#F7F0EB',
+          cover: './客图2/2025-01-15/03.jpg',
+          photos: [
+            './客图2/2025-01-15/03.jpg',
+            './客图2/2025-01-15/02.jpg',
+            './客图2/2025-01-15/04.jpg',
+            './客图2/2025-01-15/05.jpg',
+            './客图2/2025-01-15/06.jpg',
+            './客图2/2025-01-15/07.jpg',
+            './客图2/2025-01-15/08.jpg',
+            './客图2/2025-01-15/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-16',
+          title: '客图2/2025-01-16',
+          ambientTint: '#F7F2ED',
+          cover: './客图2/2025-01-16/07.jpg',
+          photos: [
+            './客图2/2025-01-16/07.jpg',
+            './客图2/2025-01-16/02.jpg',
+            './客图2/2025-01-16/03.jpg',
+            './客图2/2025-01-16/04.jpg',
+            './客图2/2025-01-16/05.jpg',
+            './客图2/2025-01-16/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-18',
+          title: '客图2/2025-01-18',
+          ambientTint: '#F3F2F2',
+          cover: './客图2/2025-01-18/04.jpg',
+          photos: [
+            './客图2/2025-01-18/04.jpg',
+            './客图2/2025-01-18/02.jpg',
+            './客图2/2025-01-18/03.jpg',
+            './客图2/2025-01-18/05.jpg',
+            './客图2/2025-01-18/06.jpg',
+            './客图2/2025-01-18/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-21',
+          title: '客图2/2025-01-21',
+          ambientTint: '#F7F1EC',
+          cover: './客图2/2025-01-21/02.jpg',
+          photos: [
+            './客图2/2025-01-21/02.jpg',
+            './客图2/2025-01-21/03.jpg',
+            './客图2/2025-01-21/04.jpg',
+            './客图2/2025-01-21/05.jpg',
+            './客图2/2025-01-21/06.jpg',
+            './客图2/2025-01-21/07.jpg',
+            './客图2/2025-01-21/08.jpg',
+            './客图2/2025-01-21/09.jpg',
+            './客图2/2025-01-21/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-22',
+          title: '客图2/2025-01-22',
+          ambientTint: '#F1F0F0',
+          cover: './客图2/2025-01-22/04.jpg',
+          photos: [
+            './客图2/2025-01-22/04.jpg',
+            './客图2/2025-01-22/02.jpg',
+            './客图2/2025-01-22/03.jpg',
+            './客图2/2025-01-22/05.jpg',
+            './客图2/2025-01-22/06.jpg',
+            './客图2/2025-01-22/07.jpg',
+            './客图2/2025-01-22/08.jpg',
+            './客图2/2025-01-22/09.jpg',
+            './客图2/2025-01-22/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-28',
+          title: '客图2/2025-01-28',
+          ambientTint: '#F3F2EF',
+          cover: './客图2/2025-01-28/03.jpg',
+          photos: [
+            './客图2/2025-01-28/03.jpg',
+            './客图2/2025-01-28/02.jpg',
+            './客图2/2025-01-28/04.jpg',
+            './客图2/2025-01-28/05.jpg',
+            './客图2/2025-01-28/06.jpg',
+            './客图2/2025-01-28/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-28_2',
+          title: '客图2/2025-01-28_2',
+          ambientTint: '#F6F1EC',
+          cover: './客图2/2025-01-28_2/04.jpg',
+          photos: [
+            './客图2/2025-01-28_2/04.jpg',
+            './客图2/2025-01-28_2/02.jpg',
+            './客图2/2025-01-28_2/03.jpg',
+            './客图2/2025-01-28_2/05.jpg',
+            './客图2/2025-01-28_2/06.jpg',
+            './客图2/2025-01-28_2/07.jpg',
+            './客图2/2025-01-28_2/08.jpg',
+            './客图2/2025-01-28_2/09.jpg',
+            './客图2/2025-01-28_2/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-28_3',
+          title: '客图2/2025-01-28_3',
+          ambientTint: '#F2F1EE',
+          cover: './客图2/2025-01-28_3/02.jpg',
+          photos: [
+            './客图2/2025-01-28_3/02.jpg',
+            './客图2/2025-01-28_3/03.jpg',
+            './客图2/2025-01-28_3/04.jpg',
+            './客图2/2025-01-28_3/05.jpg',
+            './客图2/2025-01-28_3/06.jpg',
+            './客图2/2025-01-28_3/07.jpg',
+            './客图2/2025-01-28_3/08.jpg',
+            './客图2/2025-01-28_3/09.jpg',
+            './客图2/2025-01-28_3/10.jpg',
+            './客图2/2025-01-28_3/11.jpg',
+            './客图2/2025-01-28_3/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-28_4',
+          title: '客图2/2025-01-28_4',
+          ambientTint: '#F2F1F0',
+          cover: './客图2/2025-01-28_4/07.jpg',
+          photos: [
+            './客图2/2025-01-28_4/07.jpg',
+            './客图2/2025-01-28_4/02.jpg',
+            './客图2/2025-01-28_4/03.jpg',
+            './客图2/2025-01-28_4/04.jpg',
+            './客图2/2025-01-28_4/05.jpg',
+            './客图2/2025-01-28_4/06.jpg',
+            './客图2/2025-01-28_4/08.jpg',
+            './客图2/2025-01-28_4/09.jpg',
+            './客图2/2025-01-28_4/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-29',
+          title: '客图2/2025-01-29',
+          ambientTint: '#F7EDEC',
+          cover: './客图2/2025-01-29/04.jpg',
+          photos: [
+            './客图2/2025-01-29/04.jpg',
+            './客图2/2025-01-29/02.jpg',
+            './客图2/2025-01-29/03.jpg',
+            './客图2/2025-01-29/05.jpg',
+            './客图2/2025-01-29/06.jpg',
+            './客图2/2025-01-29/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-01-31',
+          title: '客图2/2025-01-31',
+          ambientTint: '#F3F0EF',
+          cover: './客图2/2025-01-31/02.jpg',
+          photos: [
+            './客图2/2025-01-31/02.jpg',
+            './客图2/2025-01-31/03.jpg',
+            './客图2/2025-01-31/04.jpg',
+            './客图2/2025-01-31/05.jpg',
+            './客图2/2025-01-31/06.jpg',
+            './客图2/2025-01-31/07.jpg',
+            './客图2/2025-01-31/08.jpg',
+            './客图2/2025-01-31/09.jpg',
+            './客图2/2025-01-31/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-02',
+          title: '客图2/2025-02-02',
+          ambientTint: '#F3F2EF',
+          cover: './客图2/2025-02-02/05.jpg',
+          photos: [
+            './客图2/2025-02-02/05.jpg',
+            './客图2/2025-02-02/02.jpg',
+            './客图2/2025-02-02/03.jpg',
+            './客图2/2025-02-02/04.jpg',
+            './客图2/2025-02-02/06.jpg',
+            './客图2/2025-02-02/07.jpg',
+            './客图2/2025-02-02/08.jpg',
+            './客图2/2025-02-02/09.jpg',
+            './客图2/2025-02-02/10.jpg',
+            './客图2/2025-02-02/11.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-03',
+          title: '客图2/2025-02-03',
+          ambientTint: '#F2F1EF',
+          cover: './客图2/2025-02-03/02.jpg',
+          photos: [
+            './客图2/2025-02-03/02.jpg',
+            './客图2/2025-02-03/03.jpg',
+            './客图2/2025-02-03/04.jpg',
+            './客图2/2025-02-03/05.jpg',
+            './客图2/2025-02-03/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-05',
+          title: '客图2/2025-02-05',
+          ambientTint: '#F4F1EF',
+          cover: './客图2/2025-02-05/04.jpg',
+          photos: [
+            './客图2/2025-02-05/04.jpg',
+            './客图2/2025-02-05/02.jpg',
+            './客图2/2025-02-05/03.jpg',
+            './客图2/2025-02-05/05.jpg',
+            './客图2/2025-02-05/06.jpg',
+            './客图2/2025-02-05/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-07',
+          title: '客图2/2025-02-07',
+          ambientTint: '#F7EDEA',
+          cover: './客图2/2025-02-07/10.jpg',
+          photos: [
+            './客图2/2025-02-07/10.jpg',
+            './客图2/2025-02-07/02.jpg',
+            './客图2/2025-02-07/03.jpg',
+            './客图2/2025-02-07/04.jpg',
+            './客图2/2025-02-07/05.jpg',
+            './客图2/2025-02-07/06.jpg',
+            './客图2/2025-02-07/07.jpg',
+            './客图2/2025-02-07/08.jpg',
+            './客图2/2025-02-07/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-09',
+          title: '客图2/2025-02-09',
+          ambientTint: '#F5EFEA',
+          cover: './客图2/2025-02-09/07.jpg',
+          photos: [
+            './客图2/2025-02-09/07.jpg',
+            './客图2/2025-02-09/02.jpg',
+            './客图2/2025-02-09/03.jpg',
+            './客图2/2025-02-09/04.jpg',
+            './客图2/2025-02-09/05.jpg',
+            './客图2/2025-02-09/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-02-11',
+          title: '客图2/2025-02-11',
+          ambientTint: '#F1F0F0',
+          cover: './客图2/2025-02-11/06.jpg',
+          photos: [
+            './客图2/2025-02-11/06.jpg',
+            './客图2/2025-02-11/02.jpg',
+            './客图2/2025-02-11/03.jpg',
+            './客图2/2025-02-11/04.jpg',
+            './客图2/2025-02-11/05.jpg',
+            './客图2/2025-02-11/07.jpg',
+            './客图2/2025-02-11/08.jpg',
+            './客图2/2025-02-11/09.jpg',
+            './客图2/2025-02-11/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-01',
+          title: '客图2/2025-03-01',
+          ambientTint: '#F3F2EE',
+          cover: './客图2/2025-03-01/06.jpg',
+          photos: [
+            './客图2/2025-03-01/06.jpg',
+            './客图2/2025-03-01/02.jpg',
+            './客图2/2025-03-01/03.jpg',
+            './客图2/2025-03-01/04.jpg',
+            './客图2/2025-03-01/05.jpg',
+            './客图2/2025-03-01/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-04',
+          title: '客图2/2025-03-04',
+          ambientTint: '#F7F3E9',
+          cover: './客图2/2025-03-04/07.jpg',
+          photos: [
+            './客图2/2025-03-04/07.jpg',
+            './客图2/2025-03-04/02.jpg',
+            './客图2/2025-03-04/03.jpg',
+            './客图2/2025-03-04/04.jpg',
+            './客图2/2025-03-04/05.jpg',
+            './客图2/2025-03-04/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-06',
+          title: '客图2/2025-03-06',
+          ambientTint: '#F4F1EE',
+          cover: './客图2/2025-03-06/06.jpg',
+          photos: [
+            './客图2/2025-03-06/06.jpg',
+            './客图2/2025-03-06/02.jpg',
+            './客图2/2025-03-06/03.jpg',
+            './客图2/2025-03-06/04.jpg',
+            './客图2/2025-03-06/05.jpg',
+            './客图2/2025-03-06/07.jpg',
+            './客图2/2025-03-06/08.jpg',
+            './客图2/2025-03-06/09.jpg',
+            './客图2/2025-03-06/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-09',
+          title: '客图2/2025-03-09',
+          ambientTint: '#F3F1F1',
+          cover: './客图2/2025-03-09/06.jpg',
+          photos: [
+            './客图2/2025-03-09/06.jpg',
+            './客图2/2025-03-09/02.jpg',
+            './客图2/2025-03-09/03.jpg',
+            './客图2/2025-03-09/04.jpg',
+            './客图2/2025-03-09/05.jpg',
+            './客图2/2025-03-09/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-10',
+          title: '客图2/2025-03-10',
+          ambientTint: '#F5F2EF',
+          cover: './客图2/2025-03-10/03.jpg',
+          photos: [
+            './客图2/2025-03-10/03.jpg',
+            './客图2/2025-03-10/02.jpg',
+            './客图2/2025-03-10/04.jpg',
+            './客图2/2025-03-10/05.jpg',
+            './客图2/2025-03-10/06.jpg',
+            './客图2/2025-03-10/07.jpg',
+            './客图2/2025-03-10/08.jpg',
+            './客图2/2025-03-10/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-12',
+          title: '客图2/2025-03-12',
+          ambientTint: '#EFEFF1',
+          cover: './客图2/2025-03-12/06.jpg',
+          photos: [
+            './客图2/2025-03-12/06.jpg',
+            './客图2/2025-03-12/01.jpg',
+            './客图2/2025-03-12/02.jpg',
+            './客图2/2025-03-12/03.jpg',
+            './客图2/2025-03-12/04.jpg',
+            './客图2/2025-03-12/05.jpg',
+            './客图2/2025-03-12/07.jpg',
+            './客图2/2025-03-12/08.jpg',
+            './客图2/2025-03-12/09.jpg',
+            './客图2/2025-03-12/10.jpg',
+            './客图2/2025-03-12/11.jpg',
+            './客图2/2025-03-12/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-14',
+          title: '客图2/2025-03-14',
+          ambientTint: '#F1F0EE',
+          cover: './客图2/2025-03-14/06.jpg',
+          photos: [
+            './客图2/2025-03-14/06.jpg',
+            './客图2/2025-03-14/01.jpg',
+            './客图2/2025-03-14/02.jpg',
+            './客图2/2025-03-14/03.jpg',
+            './客图2/2025-03-14/04.jpg',
+            './客图2/2025-03-14/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-16',
+          title: '客图2/2025-03-16',
+          ambientTint: '#F2F1F1',
+          cover: './客图2/2025-03-16/05.jpg',
+          photos: [
+            './客图2/2025-03-16/05.jpg',
+            './客图2/2025-03-16/06.jpg',
+            './客图2/2025-03-16/08.jpg',
+            './客图2/2025-03-16/09.jpg',
+            './客图2/2025-03-16/02.jpg',
+            './客图2/2025-03-16/03.jpg',
+            './客图2/2025-03-16/04.jpg',
+            './客图2/2025-03-16/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-19',
+          title: '客图2/2025-03-19',
+          ambientTint: '#F3F1EE',
+          cover: './客图2/2025-03-19/02.jpg',
+          photos: [
+            './客图2/2025-03-19/02.jpg',
+            './客图2/2025-03-19/03.jpg',
+            './客图2/2025-03-19/04.jpg',
+            './客图2/2025-03-19/05.jpg',
+            './客图2/2025-03-19/06.jpg',
+            './客图2/2025-03-19/07.jpg',
+            './客图2/2025-03-19/08.jpg',
+            './客图2/2025-03-19/09.jpg',
+            './客图2/2025-03-19/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-22',
+          title: '客图2/2025-03-22',
+          ambientTint: '#F1F1F0',
+          cover: './客图2/2025-03-22/09.jpg',
+          photos: [
+            './客图2/2025-03-22/09.jpg',
+            './客图2/2025-03-22/02.jpg',
+            './客图2/2025-03-22/03.jpg',
+            './客图2/2025-03-22/04.jpg',
+            './客图2/2025-03-22/05.jpg',
+            './客图2/2025-03-22/06.jpg',
+            './客图2/2025-03-22/07.jpg',
+            './客图2/2025-03-22/08.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-03-25',
+          title: '客图2/2025-03-25',
+          ambientTint: '#ECF3F5',
+          cover: './客图2/2025-03-25/06.jpg',
+          photos: [
+            './客图2/2025-03-25/06.jpg',
+            './客图2/2025-03-25/02.jpg',
+            './客图2/2025-03-25/03.jpg',
+            './客图2/2025-03-25/04.jpg',
+            './客图2/2025-03-25/05.jpg',
+            './客图2/2025-03-25/07.jpg',
+            './客图2/2025-03-25/08.jpg',
+            './客图2/2025-03-25/09.jpg',
+            './客图2/2025-03-25/10.jpg',
+            './客图2/2025-03-25/11.jpg',
+            './客图2/2025-03-25/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-07',
+          title: '客图2/2025-04-07',
+          ambientTint: '#F7F2EA',
+          cover: './客图2/2025-04-07/03.jpg',
+          photos: [
+            './客图2/2025-04-07/03.jpg',
+            './客图2/2025-04-07/02.jpg',
+            './客图2/2025-04-07/04.jpg',
+            './客图2/2025-04-07/05.jpg',
+            './客图2/2025-04-07/06.jpg',
+            './客图2/2025-04-07/07.jpg',
+            './客图2/2025-04-07/08.jpg',
+            './客图2/2025-04-07/09.jpg',
+            './客图2/2025-04-07/10.jpg',
+            './客图2/2025-04-07/11.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-12',
+          title: '客图2/2025-04-12',
+          ambientTint: '#F3EEF1',
+          cover: './客图2/2025-04-12/03.jpg',
+          photos: [
+            './客图2/2025-04-12/03.jpg',
+            './客图2/2025-04-12/04.jpg',
+            './客图2/2025-04-12/02.jpg',
+            './客图2/2025-04-12/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-14',
+          title: '客图2/2025-04-14',
+          ambientTint: '#F5F0EC',
+          cover: './客图2/2025-04-14/03.jpg',
+          photos: [
+            './客图2/2025-04-14/03.jpg',
+            './客图2/2025-04-14/01.jpg',
+            './客图2/2025-04-14/02.jpg',
+            './客图2/2025-04-14/04.jpg',
+            './客图2/2025-04-14/05.jpg',
+            './客图2/2025-04-14/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-17',
+          title: '客图2/2025-04-17',
+          ambientTint: '#F6F2EE',
+          cover: './客图2/2025-04-17/03.jpg',
+          photos: [
+            './客图2/2025-04-17/03.jpg',
+            './客图2/2025-04-17/02.jpg',
+            './客图2/2025-04-17/04.jpg',
+            './客图2/2025-04-17/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-19',
+          title: '客图2/2025-04-19',
+          ambientTint: '#F2F2F1',
+          cover: './客图2/2025-04-19/03.jpg',
+          photos: [
+            './客图2/2025-04-19/03.jpg',
+            './客图2/2025-04-19/02.jpg',
+            './客图2/2025-04-19/04.jpg',
+            './客图2/2025-04-19/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-22',
+          title: '客图2/2025-04-22',
+          ambientTint: '#F4F3EB',
+          cover: './客图2/2025-04-22/03.jpg',
+          photos: [
+            './客图2/2025-04-22/03.jpg',
+            './客图2/2025-04-22/02.jpg',
+            './客图2/2025-04-22/04.jpg',
+            './客图2/2025-04-22/05.jpg',
+            './客图2/2025-04-22/06.jpg',
+            './客图2/2025-04-22/07.jpg',
+            './客图2/2025-04-22/08.jpg',
+            './客图2/2025-04-22/09.jpg',
+            './客图2/2025-04-22/10.jpg',
+            './客图2/2025-04-22/11.jpg',
+            './客图2/2025-04-22/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-25',
+          title: '客图2/2025-04-25',
+          ambientTint: '#EFF0F5',
+          cover: './客图2/2025-04-25/03.jpg',
+          photos: [
+            './客图2/2025-04-25/03.jpg',
+            './客图2/2025-04-25/02.jpg',
+            './客图2/2025-04-25/04.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-04-28',
+          title: '客图2/2025-04-28',
+          ambientTint: '#F6EFEF',
+          cover: './客图2/2025-04-28/02.jpg',
+          photos: [
+            './客图2/2025-04-28/02.jpg',
+            './客图2/2025-04-28/03.jpg',
+            './客图2/2025-04-28/04.jpg',
+            './客图2/2025-04-28/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-01',
+          title: '客图2/2025-05-01',
+          ambientTint: '#F0F2F2',
+          cover: './客图2/2025-05-01/04.jpg',
+          photos: [
+            './客图2/2025-05-01/04.jpg',
+            './客图2/2025-05-01/02.jpg',
+            './客图2/2025-05-01/03.jpg',
+            './客图2/2025-05-01/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-04',
+          title: '客图2/2025-05-04',
+          ambientTint: '#F2EFEF',
+          cover: './客图2/2025-05-04/03.jpg',
+          photos: [
+            './客图2/2025-05-04/03.jpg',
+            './客图2/2025-05-04/02.jpg',
+            './客图2/2025-05-04/04.jpg',
+            './客图2/2025-05-04/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-06',
+          title: '客图2/2025-05-06',
+          ambientTint: '#F6F0ED',
+          cover: './客图2/2025-05-06/05.jpg',
+          photos: [
+            './客图2/2025-05-06/05.jpg',
+            './客图2/2025-05-06/02.jpg',
+            './客图2/2025-05-06/06.jpg',
+            './客图2/2025-05-06/09.jpg',
+            './客图2/2025-05-06/03.jpg',
+            './客图2/2025-05-06/04.jpg',
+            './客图2/2025-05-06/07.jpg',
+            './客图2/2025-05-06/08.jpg',
+            './客图2/2025-05-06/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-08',
+          title: '客图2/2025-05-08',
+          ambientTint: '#F5F1ED',
+          cover: './客图2/2025-05-08/02.jpg',
+          photos: [
+            './客图2/2025-05-08/02.jpg',
+            './客图2/2025-05-08/03.jpg',
+            './客图2/2025-05-08/04.jpg',
+            './客图2/2025-05-08/05.jpg',
+            './客图2/2025-05-08/06.jpg',
+            './客图2/2025-05-08/07.jpg',
+            './客图2/2025-05-08/08.jpg',
+            './客图2/2025-05-08/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-10',
+          title: '客图2/2025-05-10',
+          ambientTint: '#F7F2EE',
+          cover: './客图2/2025-05-10/07.jpg',
+          photos: [
+            './客图2/2025-05-10/07.jpg',
+            './客图2/2025-05-10/02.jpg',
+            './客图2/2025-05-10/03.jpg',
+            './客图2/2025-05-10/04.jpg',
+            './客图2/2025-05-10/05.jpg',
+            './客图2/2025-05-10/06.jpg',
+            './客图2/2025-05-10/08.jpg',
+            './客图2/2025-05-10/09.jpg',
+            './客图2/2025-05-10/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-12',
+          title: '客图2/2025-05-12',
+          ambientTint: '#F0F2F3',
+          cover: './客图2/2025-05-12/02.jpg',
+          photos: [
+            './客图2/2025-05-12/02.jpg',
+            './客图2/2025-05-12/03.jpg',
+            './客图2/2025-05-12/04.jpg',
+            './客图2/2025-05-12/05.jpg',
+            './客图2/2025-05-12/07.jpg',
+            './客图2/2025-05-12/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-13',
+          title: '客图2/2025-05-13',
+          ambientTint: '#F0F4EF',
+          cover: './客图2/2025-05-13/02.jpg',
+          photos: [
+            './客图2/2025-05-13/02.jpg',
+            './客图2/2025-05-13/03.jpg',
+            './客图2/2025-05-13/04.jpg',
+            './客图2/2025-05-13/05.jpg',
+            './客图2/2025-05-13/06.jpg',
+            './客图2/2025-05-13/07.jpg',
+            './客图2/2025-05-13/08.jpg',
+            './客图2/2025-05-13/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-15',
+          title: '客图2/2025-05-15',
+          ambientTint: '#F3F0EF',
+          cover: './客图2/2025-05-15/09.jpg',
+          photos: [
+            './客图2/2025-05-15/09.jpg',
+            './客图2/2025-05-15/02.jpg',
+            './客图2/2025-05-15/03.jpg',
+            './客图2/2025-05-15/04.jpg',
+            './客图2/2025-05-15/05.jpg',
+            './客图2/2025-05-15/06.jpg',
+            './客图2/2025-05-15/07.jpg',
+            './客图2/2025-05-15/08.jpg',
+            './客图2/2025-05-15/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-23_2',
+          title: '客图2/2025-05-23_2',
+          ambientTint: '#F4F3EE',
+          cover: './客图2/2025-05-23_2/07.jpg',
+          photos: [
+            './客图2/2025-05-23_2/07.jpg',
+            './客图2/2025-05-23_2/02.jpg',
+            './客图2/2025-05-23_2/03.jpg',
+            './客图2/2025-05-23_2/04.jpg',
+            './客图2/2025-05-23_2/05.jpg',
+            './客图2/2025-05-23_2/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-05-25',
+          title: '客图2/2025-05-25',
+          ambientTint: '#F3F0ED',
+          cover: './客图2/2025-05-25/05.jpg',
+          photos: [
+            './客图2/2025-05-25/05.jpg',
+            './客图2/2025-05-25/02.jpg',
+            './客图2/2025-05-25/03.jpg',
+            './客图2/2025-05-25/04.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-02',
+          title: '客图2/2025-06-02',
+          ambientTint: '#EEF3F1',
+          cover: './客图2/2025-06-02/01.jpg',
+          photos: [
+            './客图2/2025-06-02/01.jpg',
+            './客图2/2025-06-02/02.jpg',
+            './客图2/2025-06-02/03.jpg',
+            './客图2/2025-06-02/04.jpg',
+            './客图2/2025-06-02/05.jpg',
+            './客图2/2025-06-02/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-04',
+          title: '客图2/2025-06-04',
+          ambientTint: '#F6EEEA',
+          cover: './客图2/2025-06-04/05.jpg',
+          photos: [
+            './客图2/2025-06-04/05.jpg',
+            './客图2/2025-06-04/01.jpg',
+            './客图2/2025-06-04/02.jpg',
+            './客图2/2025-06-04/03.jpg',
+            './客图2/2025-06-04/04.jpg',
+            './客图2/2025-06-04/06.jpg',
+            './客图2/2025-06-04/07.jpg',
+            './客图2/2025-06-04/08.jpg',
+            './客图2/2025-06-04/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-05',
+          title: '客图2/2025-06-05',
+          ambientTint: '#F1F3ED',
+          cover: './客图2/2025-06-05/04.jpg',
+          photos: [
+            './客图2/2025-06-05/04.jpg',
+            './客图2/2025-06-05/01.jpg',
+            './客图2/2025-06-05/02.jpg',
+            './客图2/2025-06-05/03.jpg',
+            './客图2/2025-06-05/05.jpg',
+            './客图2/2025-06-05/06.jpg',
+            './客图2/2025-06-05/07.jpg',
+            './客图2/2025-06-05/08.jpg',
+            './客图2/2025-06-05/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-07',
+          title: '客图2/2025-06-07',
+          ambientTint: '#F3F1EF',
+          cover: './客图2/2025-06-07/03.jpg',
+          photos: [
+            './客图2/2025-06-07/03.jpg',
+            './客图2/2025-06-07/02.jpg',
+            './客图2/2025-06-07/05.jpg',
+            './客图2/2025-06-07/07.jpg',
+            './客图2/2025-06-07/09.jpg',
+            './客图2/2025-06-07/10.jpg',
+            './客图2/2025-06-07/04.jpg',
+            './客图2/2025-06-07/06.jpg',
+            './客图2/2025-06-07/08.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-09',
+          title: '客图2/2025-06-09',
+          ambientTint: '#F7EEED',
+          cover: './客图2/2025-06-09/04.jpg',
+          photos: [
+            './客图2/2025-06-09/04.jpg',
+            './客图2/2025-06-09/02.jpg',
+            './客图2/2025-06-09/03.jpg',
+            './客图2/2025-06-09/05.jpg',
+            './客图2/2025-06-09/06.jpg',
+            './客图2/2025-06-09/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-12',
+          title: '客图2/2025-06-12',
+          ambientTint: '#F7F1ED',
+          cover: './客图2/2025-06-12/08.jpg',
+          photos: [
+            './客图2/2025-06-12/08.jpg',
+            './客图2/2025-06-12/02.jpg',
+            './客图2/2025-06-12/03.jpg',
+            './客图2/2025-06-12/04.jpg',
+            './客图2/2025-06-12/05.jpg',
+            './客图2/2025-06-12/06.jpg',
+            './客图2/2025-06-12/07.jpg',
+            './客图2/2025-06-12/09.jpg',
+            './客图2/2025-06-12/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-14',
+          title: '客图2/2025-06-14',
+          ambientTint: '#F2F5EB',
+          cover: './客图2/2025-06-14/03.jpg',
+          photos: [
+            './客图2/2025-06-14/03.jpg',
+            './客图2/2025-06-14/02.jpg',
+            './客图2/2025-06-14/04.jpg',
+            './客图2/2025-06-14/05.jpg',
+            './客图2/2025-06-14/06.jpg',
+            './客图2/2025-06-14/07.jpg',
+            './客图2/2025-06-14/08.jpg',
+            './客图2/2025-06-14/09.jpg',
+            './客图2/2025-06-14/10.jpg',
+            './客图2/2025-06-14/11.jpg',
+            './客图2/2025-06-14/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-16',
+          title: '客图2/2025-06-16',
+          ambientTint: '#F6F2EE',
+          cover: './客图2/2025-06-16/04.jpg',
+          photos: [
+            './客图2/2025-06-16/04.jpg',
+            './客图2/2025-06-16/02.jpg',
+            './客图2/2025-06-16/03.jpg',
+            './客图2/2025-06-16/05.jpg',
+            './客图2/2025-06-16/06.jpg',
+            './客图2/2025-06-16/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-18',
+          title: '客图2/2025-06-18',
+          ambientTint: '#F6EEEB',
+          cover: './客图2/2025-06-18/03.jpg',
+          photos: [
+            './客图2/2025-06-18/03.jpg',
+            './客图2/2025-06-18/02.jpg',
+            './客图2/2025-06-18/04.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-20',
+          title: '客图2/2025-06-20',
+          ambientTint: '#F6EFEB',
+          cover: './客图2/2025-06-20/04.jpg',
+          photos: [
+            './客图2/2025-06-20/04.jpg',
+            './客图2/2025-06-20/02.jpg',
+            './客图2/2025-06-20/03.jpg',
+            './客图2/2025-06-20/05.jpg',
+            './客图2/2025-06-20/06.jpg',
+            './客图2/2025-06-20/07.jpg',
+            './客图2/2025-06-20/08.jpg',
+            './客图2/2025-06-20/09.jpg',
+            './客图2/2025-06-20/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-26',
+          title: '客图2/2025-06-26',
+          ambientTint: '#F1F0F0',
+          cover: './客图2/2025-06-26/05.jpg',
+          photos: [
+            './客图2/2025-06-26/05.jpg',
+            './客图2/2025-06-26/02.jpg',
+            './客图2/2025-06-26/03.jpg',
+            './客图2/2025-06-26/04.jpg',
+            './客图2/2025-06-26/06.jpg',
+            './客图2/2025-06-26/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-28',
+          title: '客图2/2025-06-28',
+          ambientTint: '#F2EFEE',
+          cover: './客图2/2025-06-28/03.jpg',
+          photos: [
+            './客图2/2025-06-28/03.jpg',
+            './客图2/2025-06-28/02.jpg',
+            './客图2/2025-06-28/04.jpg',
+            './客图2/2025-06-28/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-06-30',
+          title: '客图2/2025-06-30',
+          ambientTint: '#F4F0ED',
+          cover: './客图2/2025-06-30/03.jpg',
+          photos: [
+            './客图2/2025-06-30/03.jpg',
+            './客图2/2025-06-30/01.jpg',
+            './客图2/2025-06-30/02.jpg',
+            './客图2/2025-06-30/04.jpg',
+            './客图2/2025-06-30/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-02',
+          title: '客图2/2025-07-02',
+          ambientTint: '#F2F1F0',
+          cover: './客图2/2025-07-02/03.jpg',
+          photos: [
+            './客图2/2025-07-02/03.jpg',
+            './客图2/2025-07-02/04.jpg',
+            './客图2/2025-07-02/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-04',
+          title: '客图2/2025-07-04',
+          ambientTint: '#F3F0F1',
+          cover: './客图2/2025-07-04/04.jpg',
+          photos: [
+            './客图2/2025-07-04/04.jpg',
+            './客图2/2025-07-04/02.jpg',
+            './客图2/2025-07-04/03.jpg',
+            './客图2/2025-07-04/05.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-06',
+          title: '客图2/2025-07-06',
+          ambientTint: '#F6F0EC',
+          cover: './客图2/2025-07-06/03.jpg',
+          photos: [
+            './客图2/2025-07-06/03.jpg',
+            './客图2/2025-07-06/01.jpg',
+            './客图2/2025-07-06/04.jpg',
+            './客图2/2025-07-06/05.jpg',
+            './客图2/2025-07-06/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-08',
+          title: '客图2/2025-07-08',
+          ambientTint: '#F7F0ED',
+          cover: './客图2/2025-07-08/05.jpg',
+          photos: [
+            './客图2/2025-07-08/05.jpg',
+            './客图2/2025-07-08/02.jpg',
+            './客图2/2025-07-08/03.jpg',
+            './客图2/2025-07-08/04.jpg',
+            './客图2/2025-07-08/06.jpg',
+            './客图2/2025-07-08/07.jpg',
+            './客图2/2025-07-08/10.jpg',
+            './客图2/2025-07-08/11.jpg',
+            './客图2/2025-07-08/13.jpg',
+            './客图2/2025-07-08/14.jpg',
+            './客图2/2025-07-08/15.jpg',
+            './客图2/2025-07-08/08.jpg',
+            './客图2/2025-07-08/09.jpg',
+            './客图2/2025-07-08/12.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-10',
+          title: '客图2/2025-07-10',
+          ambientTint: '#F0F5EF',
+          cover: './客图2/2025-07-10/04.jpg',
+          photos: [
+            './客图2/2025-07-10/04.jpg',
+            './客图2/2025-07-10/02.jpg',
+            './客图2/2025-07-10/03.jpg',
+            './客图2/2025-07-10/05.jpg',
+            './客图2/2025-07-10/06.jpg',
+            './客图2/2025-07-10/07.jpg',
+            './客图2/2025-07-10/08.jpg',
+            './客图2/2025-07-10/09.jpg',
+            './客图2/2025-07-10/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-13',
+          title: '客图2/2025-07-13',
+          ambientTint: '#F3F0ED',
+          cover: './客图2/2025-07-13/04.jpg',
+          photos: [
+            './客图2/2025-07-13/04.jpg',
+            './客图2/2025-07-13/01.jpg',
+            './客图2/2025-07-13/02.jpg',
+            './客图2/2025-07-13/03.jpg',
+            './客图2/2025-07-13/05.jpg',
+            './客图2/2025-07-13/06.jpg',
+            './客图2/2025-07-13/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-16',
+          title: '客图2/2025-07-16',
+          ambientTint: '#F4F0ED',
+          cover: './客图2/2025-07-16/08.jpg',
+          photos: [
+            './客图2/2025-07-16/08.jpg',
+            './客图2/2025-07-16/02.jpg',
+            './客图2/2025-07-16/03.jpg',
+            './客图2/2025-07-16/04.jpg',
+            './客图2/2025-07-16/05.jpg',
+            './客图2/2025-07-16/06.jpg',
+            './客图2/2025-07-16/07.jpg',
+            './客图2/2025-07-16/09.jpg',
+            './客图2/2025-07-16/10.jpg',
+            './客图2/2025-07-16/11.jpg',
+            './客图2/2025-07-16/12.jpg',
+            './客图2/2025-07-16/13.jpg',
+            './客图2/2025-07-16/14.jpg',
+            './客图2/2025-07-16/15.jpg',
+            './客图2/2025-07-16/16.jpg',
+            './客图2/2025-07-16/17.jpg',
+            './客图2/2025-07-16/18.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-19',
+          title: '客图2/2025-07-19',
+          ambientTint: '#F1EFEE',
+          cover: './客图2/2025-07-19/10.jpg',
+          photos: [
+            './客图2/2025-07-19/10.jpg',
+            './客图2/2025-07-19/01.jpg',
+            './客图2/2025-07-19/02.jpg',
+            './客图2/2025-07-19/03.jpg',
+            './客图2/2025-07-19/04.jpg',
+            './客图2/2025-07-19/05.jpg',
+            './客图2/2025-07-19/06.jpg',
+            './客图2/2025-07-19/07.jpg',
+            './客图2/2025-07-19/08.jpg',
+            './客图2/2025-07-19/09.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-22',
+          title: '客图2/2025-07-22',
+          ambientTint: '#F3F0EE',
+          cover: './客图2/2025-07-22/02.jpg',
+          photos: [
+            './客图2/2025-07-22/02.jpg',
+            './客图2/2025-07-22/03.jpg',
+            './客图2/2025-07-22/04.jpg',
+            './客图2/2025-07-22/05.jpg',
+            './客图2/2025-07-22/06.jpg',
+            './客图2/2025-07-22/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-07-25',
+          title: '客图2/2025-07-25',
+          ambientTint: '#F3EFED',
+          cover: './客图2/2025-07-25/02.jpg',
+          photos: [
+            './客图2/2025-07-25/02.jpg',
+            './客图2/2025-07-25/03.jpg',
+            './客图2/2025-07-25/04.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-01',
+          title: '客图2/2025-08-01',
+          ambientTint: '#F3EFED',
+          cover: './客图2/2025-08-01/04.jpg',
+          photos: [
+            './客图2/2025-08-01/04.jpg',
+            './客图2/2025-08-01/01.jpg',
+            './客图2/2025-08-01/02.jpg',
+            './客图2/2025-08-01/03.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-11',
+          title: '客图2/2025-08-11',
+          ambientTint: '#F4F1EE',
+          cover: './客图2/2025-08-11/02.jpg',
+          photos: [
+            './客图2/2025-08-11/02.jpg',
+            './客图2/2025-08-11/03.jpg',
+            './客图2/2025-08-11/04.jpg',
+            './客图2/2025-08-11/05.jpg',
+            './客图2/2025-08-11/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-14',
+          title: '客图2/2025-08-14',
+          ambientTint: '#F4F1EF',
+          cover: './客图2/2025-08-14/04.jpg',
+          photos: [
+            './客图2/2025-08-14/04.jpg',
+            './客图2/2025-08-14/02.jpg',
+            './客图2/2025-08-14/03.jpg',
+            './客图2/2025-08-14/05.jpg',
+            './客图2/2025-08-14/06.jpg',
+            './客图2/2025-08-14/07.jpg',
+            './客图2/2025-08-14/08.jpg',
+            './客图2/2025-08-14/09.jpg',
+            './客图2/2025-08-14/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-17',
+          title: '客图2/2025-08-17',
+          ambientTint: '#F4F6E9',
+          cover: './客图2/2025-08-17/01.jpg',
+          photos: [
+            './客图2/2025-08-17/01.jpg',
+            './客图2/2025-08-17/02.jpg',
+            './客图2/2025-08-17/03.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-19',
+          title: '客图2/2025-08-19',
+          ambientTint: '#F5F0EF',
+          cover: './客图2/2025-08-19/07.jpg',
+          photos: [
+            './客图2/2025-08-19/07.jpg',
+            './客图2/2025-08-19/02.jpg',
+            './客图2/2025-08-19/03.jpg',
+            './客图2/2025-08-19/04.jpg',
+            './客图2/2025-08-19/05.jpg',
+            './客图2/2025-08-19/06.jpg',
+            './客图2/2025-08-19/08.jpg',
+            './客图2/2025-08-19/09.jpg',
+            './客图2/2025-08-19/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-21',
+          title: '客图2/2025-08-21',
+          ambientTint: '#F7F2EC',
+          cover: './客图2/2025-08-21/02.jpg',
+          photos: [
+            './客图2/2025-08-21/02.jpg',
+            './客图2/2025-08-21/01.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-23',
+          title: '客图2/2025-08-23',
+          ambientTint: '#F6F2EE',
+          cover: './客图2/2025-08-23/04.jpg',
+          photos: [
+            './客图2/2025-08-23/04.jpg',
+            './客图2/2025-08-23/02.jpg',
+            './客图2/2025-08-23/03.jpg',
+            './客图2/2025-08-23/05.jpg',
+            './客图2/2025-08-23/06.jpg',
+            './客图2/2025-08-23/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-28',
+          title: '客图2/2025-08-28',
+          ambientTint: '#F3F1EC',
+          cover: './客图2/2025-08-28/03.jpg',
+          photos: [
+            './客图2/2025-08-28/03.jpg',
+            './客图2/2025-08-28/01.jpg',
+            './客图2/2025-08-28/02.jpg',
+            './客图2/2025-08-28/04.jpg',
+            './客图2/2025-08-28/05.jpg',
+            './客图2/2025-08-28/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-08-30',
+          title: '客图2/2025-08-30',
+          ambientTint: '#F2F0EF',
+          cover: './客图2/2025-08-30/05.jpg',
+          photos: [
+            './客图2/2025-08-30/05.jpg',
+            './客图2/2025-08-30/02.jpg',
+            './客图2/2025-08-30/03.jpg',
+            './客图2/2025-08-30/04.jpg',
+            './客图2/2025-08-30/06.jpg',
+            './客图2/2025-08-30/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-02',
+          title: '客图2/2025-09-02',
+          ambientTint: '#F4F1F0',
+          cover: './客图2/2025-09-02/01.jpg',
+          photos: [
+            './客图2/2025-09-02/01.jpg',
+            './客图2/2025-09-02/03.jpg',
+            './客图2/2025-09-02/04.jpg',
+            './客图2/2025-09-02/05.jpg',
+            './客图2/2025-09-02/06.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-04',
+          title: '客图2/2025-09-04',
+          ambientTint: '#F3F1EF',
+          cover: './客图2/2025-09-04/02.jpg',
+          photos: [
+            './客图2/2025-09-04/02.jpg',
+            './客图2/2025-09-04/03.jpg',
+            './客图2/2025-09-04/04.jpg',
+            './客图2/2025-09-04/05.jpg',
+            './客图2/2025-09-04/06.jpg',
+            './客图2/2025-09-04/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-08',
+          title: '客图2/2025-09-08',
+          ambientTint: '#F3F2EF',
+          cover: './客图2/2025-09-08/07.jpg',
+          photos: [
+            './客图2/2025-09-08/07.jpg',
+            './客图2/2025-09-08/02.jpg',
+            './客图2/2025-09-08/03.jpg',
+            './客图2/2025-09-08/04.jpg',
+            './客图2/2025-09-08/05.jpg',
+            './客图2/2025-09-08/06.jpg',
+            './客图2/2025-09-08/08.jpg',
+            './客图2/2025-09-08/09.jpg',
+            './客图2/2025-09-08/10.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-10',
+          title: '客图2/2025-09-10',
+          ambientTint: '#F1EFEE',
+          cover: './客图2/2025-09-10/02.jpg',
+          photos: [
+            './客图2/2025-09-10/02.jpg',
+            './客图2/2025-09-10/03.jpg',
+            './客图2/2025-09-10/04.jpg',
+            './客图2/2025-09-10/05.jpg',
+            './客图2/2025-09-10/06.jpg',
+            './客图2/2025-09-10/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-13',
+          title: '客图2/2025-09-13',
+          ambientTint: '#F3F0EE',
+          cover: './客图2/2025-09-13/02.jpg',
+          photos: [
+            './客图2/2025-09-13/02.jpg',
+            './客图2/2025-09-13/01.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-16',
+          title: '客图2/2025-09-16',
+          ambientTint: '#F2F2EE',
+          cover: './客图2/2025-09-16/06.jpg',
+          photos: [
+            './客图2/2025-09-16/06.jpg',
+            './客图2/2025-09-16/02.jpg',
+            './客图2/2025-09-16/03.jpg',
+            './客图2/2025-09-16/04.jpg',
+            './客图2/2025-09-16/05.jpg',
+            './客图2/2025-09-16/07.jpg',
+          ],
+        },
+        {
+          id: '客图2-2025-09-18',
+          title: '客图2/2025-09-18',
+          ambientTint: '#F7F1ED',
+          cover: './客图2/2025-09-18/07.jpg',
+          photos: [
+            './客图2/2025-09-18/07.jpg',
+            './客图2/2025-09-18/02.jpg',
+            './客图2/2025-09-18/03.jpg',
+            './客图2/2025-09-18/04.jpg',
+            './客图2/2025-09-18/05.jpg',
+            './客图2/2025-09-18/06.jpg',
+            './客图2/2025-09-18/09.jpg',
+            './客图2/2025-09-18/10.jpg',
+            './客图2/2025-09-18/08.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-25',
+          title: '客图3/2024-09-25',
+          ambientTint: '#ECE6F7',
+          cover: './客图3/2024-09-25/02.jpg',
+          photos: [
+            './客图3/2024-09-25/02.jpg',
+            './客图3/2024-09-25/03.jpg',
+            './客图3/2024-09-25/04.jpg',
+            './客图3/2024-09-25/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-25_2',
+          title: '客图3/2024-09-25_2',
+          ambientTint: '#F1F3EF',
+          cover: './客图3/2024-09-25_2/02.jpg',
+          photos: [
+            './客图3/2024-09-25_2/02.jpg',
+            './客图3/2024-09-25_2/03.jpg',
+            './客图3/2024-09-25_2/05.jpg',
+            './客图3/2024-09-25_2/04.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-25_3',
+          title: '客图3/2024-09-25_3',
+          ambientTint: '#F2F3EC',
+          cover: './客图3/2024-09-25_3/01.jpg',
+          photos: [
+            './客图3/2024-09-25_3/01.jpg',
+            './客图3/2024-09-25_3/02.jpg',
+            './客图3/2024-09-25_3/03.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-25_4',
+          title: '客图3/2024-09-25_4',
+          ambientTint: '#F7F0ED',
+          cover: './客图3/2024-09-25_4/03.jpg',
+          photos: [
+            './客图3/2024-09-25_4/03.jpg',
+            './客图3/2024-09-25_4/02.jpg',
+            './客图3/2024-09-25_4/04.jpg',
+            './客图3/2024-09-25_4/05.jpg',
+            './客图3/2024-09-25_4/06.jpg',
+            './客图3/2024-09-25_4/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-25_5',
+          title: '客图3/2024-09-25_5',
+          ambientTint: '#F1F0ED',
+          cover: './客图3/2024-09-25_5/04.jpg',
+          photos: [
+            './客图3/2024-09-25_5/04.jpg',
+            './客图3/2024-09-25_5/02.jpg',
+            './客图3/2024-09-25_5/03.jpg',
+            './客图3/2024-09-25_5/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-27',
+          title: '客图3/2024-09-27',
+          ambientTint: '#F3F2F0',
+          cover: './客图3/2024-09-27/04.jpg',
+          photos: [
+            './客图3/2024-09-27/04.jpg',
+            './客图3/2024-09-27/02.jpg',
+            './客图3/2024-09-27/03.jpg',
+            './客图3/2024-09-27/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-28',
+          title: '客图3/2024-09-28',
+          ambientTint: '#F1F1F1',
+          cover: './客图3/2024-09-28/02.jpg',
+          photos: [
+            './客图3/2024-09-28/02.jpg',
+            './客图3/2024-09-28/03.jpg',
+            './客图3/2024-09-28/04.jpg',
+            './客图3/2024-09-28/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-28_2',
+          title: '客图3/2024-09-28_2',
+          ambientTint: '#F2F1EF',
+          cover: './客图3/2024-09-28_2/03.jpg',
+          photos: [
+            './客图3/2024-09-28_2/03.jpg',
+            './客图3/2024-09-28_2/02.jpg',
+            './客图3/2024-09-28_2/04.jpg',
+            './客图3/2024-09-28_2/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-28_3',
+          title: '客图3/2024-09-28_3',
+          ambientTint: '#F6F1EB',
+          cover: './客图3/2024-09-28_3/02.jpg',
+          photos: [
+            './客图3/2024-09-28_3/02.jpg',
+            './客图3/2024-09-28_3/03.jpg',
+            './客图3/2024-09-28_3/04.jpg',
+            './客图3/2024-09-28_3/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-29',
+          title: '客图3/2024-09-29',
+          ambientTint: '#F3F0EC',
+          cover: './客图3/2024-09-29/02.jpg',
+          photos: [
+            './客图3/2024-09-29/02.jpg',
+            './客图3/2024-09-29/03.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-30',
+          title: '客图3/2024-09-30',
+          ambientTint: '#F1F2F3',
+          cover: './客图3/2024-09-30/04.jpg',
+          photos: [
+            './客图3/2024-09-30/04.jpg',
+            './客图3/2024-09-30/02.jpg',
+            './客图3/2024-09-30/03.jpg',
+            './客图3/2024-09-30/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-09-30_2',
+          title: '客图3/2024-09-30_2',
+          ambientTint: '#F3F3F3',
+          cover: './客图3/2024-09-30_2/03.jpg',
+          photos: [
+            './客图3/2024-09-30_2/03.jpg',
+            './客图3/2024-09-30_2/02.jpg',
+            './客图3/2024-09-30_2/04.jpg',
+            './客图3/2024-09-30_2/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-01',
+          title: '客图3/2024-10-01',
+          ambientTint: '#F2F2F1',
+          cover: './客图3/2024-10-01/02.jpg',
+          photos: [
+            './客图3/2024-10-01/02.jpg',
+            './客图3/2024-10-01/03.jpg',
+            './客图3/2024-10-01/04.jpg',
+            './客图3/2024-10-01/05.jpg',
+            './客图3/2024-10-01/06.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-02',
+          title: '客图3/2024-10-02',
+          ambientTint: '#F2F1EF',
+          cover: './客图3/2024-10-02/05.jpg',
+          photos: [
+            './客图3/2024-10-02/05.jpg',
+            './客图3/2024-10-02/02.jpg',
+            './客图3/2024-10-02/03.jpg',
+            './客图3/2024-10-02/04.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-03',
+          title: '客图3/2024-10-03',
+          ambientTint: '#F7F1EC',
+          cover: './客图3/2024-10-03/06.jpg',
+          photos: [
+            './客图3/2024-10-03/06.jpg',
+            './客图3/2024-10-03/03.jpg',
+            './客图3/2024-10-03/04.jpg',
+            './客图3/2024-10-03/05.jpg',
+            './客图3/2024-10-03/07.jpg',
+            './客图3/2024-10-03/08.jpg',
+            './客图3/2024-10-03/09.jpg',
+            './客图3/2024-10-03/10.jpg',
+            './客图3/2024-10-03/14.jpg',
+            './客图3/2024-10-03/11.jpg',
+            './客图3/2024-10-03/12.jpg',
+            './客图3/2024-10-03/13.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-04',
+          title: '客图3/2024-10-04',
+          ambientTint: '#F4F1EC',
+          cover: './客图3/2024-10-04/06.jpg',
+          photos: [
+            './客图3/2024-10-04/06.jpg',
+            './客图3/2024-10-04/03.jpg',
+            './客图3/2024-10-04/04.jpg',
+            './客图3/2024-10-04/05.jpg',
+            './客图3/2024-10-04/07.jpg',
+            './客图3/2024-10-04/08.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-07',
+          title: '客图3/2024-10-07',
+          ambientTint: '#F4F0ED',
+          cover: './客图3/2024-10-07/04.jpg',
+          photos: [
+            './客图3/2024-10-07/04.jpg',
+            './客图3/2024-10-07/03.jpg',
+            './客图3/2024-10-07/05.jpg',
+            './客图3/2024-10-07/06.jpg',
+            './客图3/2024-10-07/07.jpg',
+            './客图3/2024-10-07/02.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-08',
+          title: '客图3/2024-10-08',
+          ambientTint: '#F7F0EC',
+          cover: './客图3/2024-10-08/02.jpg',
+          photos: [
+            './客图3/2024-10-08/02.jpg',
+            './客图3/2024-10-08/05.jpg',
+            './客图3/2024-10-08/03.jpg',
+            './客图3/2024-10-08/04.jpg',
+            './客图3/2024-10-08/06.jpg',
+            './客图3/2024-10-08/07.jpg',
+            './客图3/2024-10-08/08.jpg',
+            './客图3/2024-10-08/09.jpg',
+            './客图3/2024-10-08/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-13',
+          title: '客图3/2024-10-13',
+          ambientTint: '#F7F6E6',
+          cover: './客图3/2024-10-13/08.jpg',
+          photos: [
+            './客图3/2024-10-13/08.jpg',
+            './客图3/2024-10-13/04.jpg',
+            './客图3/2024-10-13/05.jpg',
+            './客图3/2024-10-13/06.jpg',
+            './客图3/2024-10-13/09.jpg',
+            './客图3/2024-10-13/10.jpg',
+            './客图3/2024-10-13/02.jpg',
+            './客图3/2024-10-13/03.jpg',
+            './客图3/2024-10-13/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-20',
+          title: '客图3/2024-10-20',
+          ambientTint: '#F2F1EF',
+          cover: './客图3/2024-10-20/04.jpg',
+          photos: [
+            './客图3/2024-10-20/04.jpg',
+            './客图3/2024-10-20/02.jpg',
+            './客图3/2024-10-20/03.jpg',
+            './客图3/2024-10-20/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-21',
+          title: '客图3/2024-10-21',
+          ambientTint: '#F6F1EC',
+          cover: './客图3/2024-10-21/03.jpg',
+          photos: [
+            './客图3/2024-10-21/03.jpg',
+            './客图3/2024-10-21/02.jpg',
+            './客图3/2024-10-21/04.jpg',
+            './客图3/2024-10-21/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-22',
+          title: '客图3/2024-10-22',
+          ambientTint: '#F2F3F0',
+          cover: './客图3/2024-10-22/04.jpg',
+          photos: [
+            './客图3/2024-10-22/04.jpg',
+            './客图3/2024-10-22/03.jpg',
+            './客图3/2024-10-22/05.jpg',
+            './客图3/2024-10-22/06.jpg',
+            './客图3/2024-10-22/07.jpg',
+            './客图3/2024-10-22/08.jpg',
+            './客图3/2024-10-22/09.jpg',
+            './客图3/2024-10-22/10.jpg',
+            './客图3/2024-10-22/11.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-24',
+          title: '客图3/2024-10-24',
+          ambientTint: '#F1F0EE',
+          cover: './客图3/2024-10-24/03.jpg',
+          photos: [
+            './客图3/2024-10-24/03.jpg',
+            './客图3/2024-10-24/02.jpg',
+            './客图3/2024-10-24/04.jpg',
+            './客图3/2024-10-24/06.jpg',
+            './客图3/2024-10-24/07.jpg',
+            './客图3/2024-10-24/08.jpg',
+            './客图3/2024-10-24/09.jpg',
+            './客图3/2024-10-24/10.jpg',
+            './客图3/2024-10-24/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-25',
+          title: '客图3/2024-10-25',
+          ambientTint: '#F6F0EB',
+          cover: './客图3/2024-10-25/09.jpg',
+          photos: [
+            './客图3/2024-10-25/09.jpg',
+            './客图3/2024-10-25/02.jpg',
+            './客图3/2024-10-25/03.jpg',
+            './客图3/2024-10-25/04.jpg',
+            './客图3/2024-10-25/05.jpg',
+            './客图3/2024-10-25/07.jpg',
+            './客图3/2024-10-25/08.jpg',
+            './客图3/2024-10-25/06.jpg',
+            './客图3/2024-10-25/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-26',
+          title: '客图3/2024-10-26',
+          ambientTint: '#F4F3EE',
+          cover: './客图3/2024-10-26/03.jpg',
+          photos: [
+            './客图3/2024-10-26/03.jpg',
+            './客图3/2024-10-26/02.jpg',
+            './客图3/2024-10-26/04.jpg',
+            './客图3/2024-10-26/05.jpg',
+            './客图3/2024-10-26/06.jpg',
+            './客图3/2024-10-26/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-27',
+          title: '客图3/2024-10-27',
+          ambientTint: '#F3F0EC',
+          cover: './客图3/2024-10-27/03.jpg',
+          photos: [
+            './客图3/2024-10-27/03.jpg',
+            './客图3/2024-10-27/04.jpg',
+            './客图3/2024-10-27/05.jpg',
+            './客图3/2024-10-27/06.jpg',
+            './客图3/2024-10-27/07.jpg',
+            './客图3/2024-10-27/08.jpg',
+            './客图3/2024-10-27/09.jpg',
+            './客图3/2024-10-27/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-29',
+          title: '客图3/2024-10-29',
+          ambientTint: '#F2F3EF',
+          cover: './客图3/2024-10-29/02.jpg',
+          photos: [
+            './客图3/2024-10-29/02.jpg',
+            './客图3/2024-10-29/03.jpg',
+            './客图3/2024-10-29/04.jpg',
+            './客图3/2024-10-29/06.jpg',
+            './客图3/2024-10-29/07.jpg',
+            './客图3/2024-10-29/08.jpg',
+            './客图3/2024-10-29/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-10-31',
+          title: '客图3/2024-10-31',
+          ambientTint: '#F0F1F1',
+          cover: './客图3/2024-10-31/08.jpg',
+          photos: [
+            './客图3/2024-10-31/08.jpg',
+            './客图3/2024-10-31/02.jpg',
+            './客图3/2024-10-31/03.jpg',
+            './客图3/2024-10-31/04.jpg',
+            './客图3/2024-10-31/05.jpg',
+            './客图3/2024-10-31/06.jpg',
+            './客图3/2024-10-31/07.jpg',
+            './客图3/2024-10-31/09.jpg',
+            './客图3/2024-10-31/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-01',
+          title: '客图3/2024-11-01',
+          ambientTint: '#F2F1EF',
+          cover: './客图3/2024-11-01/04.jpg',
+          photos: [
+            './客图3/2024-11-01/04.jpg',
+            './客图3/2024-11-01/02.jpg',
+            './客图3/2024-11-01/03.jpg',
+            './客图3/2024-11-01/05.jpg',
+            './客图3/2024-11-01/06.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-02',
+          title: '客图3/2024-11-02',
+          ambientTint: '#F7F1ED',
+          cover: './客图3/2024-11-02/03.jpg',
+          photos: [
+            './客图3/2024-11-02/03.jpg',
+            './客图3/2024-11-02/02.jpg',
+            './客图3/2024-11-02/04.jpg',
+            './客图3/2024-11-02/05.jpg',
+            './客图3/2024-11-02/06.jpg',
+            './客图3/2024-11-02/07.jpg',
+            './客图3/2024-11-02/08.jpg',
+            './客图3/2024-11-02/09.jpg',
+            './客图3/2024-11-02/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-04',
+          title: '客图3/2024-11-04',
+          ambientTint: '#F3F0EC',
+          cover: './客图3/2024-11-04/03.jpg',
+          photos: [
+            './客图3/2024-11-04/03.jpg',
+            './客图3/2024-11-04/04.jpg',
+            './客图3/2024-11-04/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-05',
+          title: '客图3/2024-11-05',
+          ambientTint: '#F2F2EE',
+          cover: './客图3/2024-11-05/06.jpg',
+          photos: [
+            './客图3/2024-11-05/06.jpg',
+            './客图3/2024-11-05/02.jpg',
+            './客图3/2024-11-05/03.jpg',
+            './客图3/2024-11-05/04.jpg',
+            './客图3/2024-11-05/05.jpg',
+            './客图3/2024-11-05/07.jpg',
+            './客图3/2024-11-05/08.jpg',
+            './客图3/2024-11-05/09.jpg',
+            './客图3/2024-11-05/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-06',
+          title: '客图3/2024-11-06',
+          ambientTint: '#EFF2F1',
+          cover: './客图3/2024-11-06/05.jpg',
+          photos: [
+            './客图3/2024-11-06/05.jpg',
+            './客图3/2024-11-06/02.jpg',
+            './客图3/2024-11-06/03.jpg',
+            './客图3/2024-11-06/04.jpg',
+            './客图3/2024-11-06/06.jpg',
+            './客图3/2024-11-06/07.jpg',
+            './客图3/2024-11-06/08.jpg',
+            './客图3/2024-11-06/09.jpg',
+            './客图3/2024-11-06/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-07',
+          title: '客图3/2024-11-07',
+          ambientTint: '#F7F2ED',
+          cover: './客图3/2024-11-07/05.jpg',
+          photos: [
+            './客图3/2024-11-07/05.jpg',
+            './客图3/2024-11-07/06.jpg',
+            './客图3/2024-11-07/02.jpg',
+            './客图3/2024-11-07/03.jpg',
+            './客图3/2024-11-07/04.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-10',
+          title: '客图3/2024-11-10',
+          ambientTint: '#F2F2F1',
+          cover: './客图3/2024-11-10/10.jpg',
+          photos: [
+            './客图3/2024-11-10/10.jpg',
+            './客图3/2024-11-10/02.jpg',
+            './客图3/2024-11-10/03.jpg',
+            './客图3/2024-11-10/04.jpg',
+            './客图3/2024-11-10/05.jpg',
+            './客图3/2024-11-10/06.jpg',
+            './客图3/2024-11-10/07.jpg',
+            './客图3/2024-11-10/08.jpg',
+            './客图3/2024-11-10/09.jpg',
+            './客图3/2024-11-10/11.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-11',
+          title: '客图3/2024-11-11',
+          ambientTint: '#F2F0EE',
+          cover: './客图3/2024-11-11/06.jpg',
+          photos: [
+            './客图3/2024-11-11/06.jpg',
+            './客图3/2024-11-11/02.jpg',
+            './客图3/2024-11-11/03.jpg',
+            './客图3/2024-11-11/04.jpg',
+            './客图3/2024-11-11/05.jpg',
+            './客图3/2024-11-11/07.jpg',
+            './客图3/2024-11-11/08.jpg',
+            './客图3/2024-11-11/09.jpg',
+            './客图3/2024-11-11/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-12',
+          title: '客图3/2024-11-12',
+          ambientTint: '#F7F5E6',
+          cover: './客图3/2024-11-12/02.jpg',
+          photos: [
+            './客图3/2024-11-12/02.jpg',
+            './客图3/2024-11-12/03.jpg',
+            './客图3/2024-11-12/04.jpg',
+            './客图3/2024-11-12/05.jpg',
+            './客图3/2024-11-12/07.jpg',
+            './客图3/2024-11-12/08.jpg',
+            './客图3/2024-11-12/09.jpg',
+            './客图3/2024-11-12/06.jpg',
+            './客图3/2024-11-12/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-13',
+          title: '客图3/2024-11-13',
+          ambientTint: '#F3F1EE',
+          cover: './客图3/2024-11-13/07.jpg',
+          photos: [
+            './客图3/2024-11-13/07.jpg',
+            './客图3/2024-11-13/02.jpg',
+            './客图3/2024-11-13/03.jpg',
+            './客图3/2024-11-13/04.jpg',
+            './客图3/2024-11-13/05.jpg',
+            './客图3/2024-11-13/06.jpg',
+            './客图3/2024-11-13/08.jpg',
+            './客图3/2024-11-13/09.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-14',
+          title: '客图3/2024-11-14',
+          ambientTint: '#F3F3ED',
+          cover: './客图3/2024-11-14/04.jpg',
+          photos: [
+            './客图3/2024-11-14/04.jpg',
+            './客图3/2024-11-14/02.jpg',
+            './客图3/2024-11-14/03.jpg',
+            './客图3/2024-11-14/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-15',
+          title: '客图3/2024-11-15',
+          ambientTint: '#F3EFEC',
+          cover: './客图3/2024-11-15/03.jpg',
+          photos: [
+            './客图3/2024-11-15/03.jpg',
+            './客图3/2024-11-15/02.jpg',
+            './客图3/2024-11-15/04.jpg',
+            './客图3/2024-11-15/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-15_2',
+          title: '客图3/2024-11-15_2',
+          ambientTint: '#F2F2F0',
+          cover: './客图3/2024-11-15_2/02.jpg',
+          photos: [
+            './客图3/2024-11-15_2/02.jpg',
+            './客图3/2024-11-15_2/03.jpg',
+            './客图3/2024-11-15_2/04.jpg',
+            './客图3/2024-11-15_2/05.jpg',
+            './客图3/2024-11-15_2/06.jpg',
+            './客图3/2024-11-15_2/07.jpg',
+            './客图3/2024-11-15_2/08.jpg',
+            './客图3/2024-11-15_2/09.jpg',
+            './客图3/2024-11-15_2/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-16',
+          title: '客图3/2024-11-16',
+          ambientTint: '#F4F0EE',
+          cover: './客图3/2024-11-16/02.jpg',
+          photos: [
+            './客图3/2024-11-16/02.jpg',
+            './客图3/2024-11-16/03.jpg',
+            './客图3/2024-11-16/04.jpg',
+            './客图3/2024-11-16/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-16_2',
+          title: '客图3/2024-11-16_2',
+          ambientTint: '#F6EEEC',
+          cover: './客图3/2024-11-16_2/09.jpg',
+          photos: [
+            './客图3/2024-11-16_2/09.jpg',
+            './客图3/2024-11-16_2/02.jpg',
+            './客图3/2024-11-16_2/03.jpg',
+            './客图3/2024-11-16_2/04.jpg',
+            './客图3/2024-11-16_2/05.jpg',
+            './客图3/2024-11-16_2/06.jpg',
+            './客图3/2024-11-16_2/07.jpg',
+            './客图3/2024-11-16_2/08.jpg',
+            './客图3/2024-11-16_2/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-18',
+          title: '客图3/2024-11-18',
+          ambientTint: '#F3F1EE',
+          cover: './客图3/2024-11-18/07.jpg',
+          photos: [
+            './客图3/2024-11-18/07.jpg',
+            './客图3/2024-11-18/02.jpg',
+            './客图3/2024-11-18/03.jpg',
+            './客图3/2024-11-18/04.jpg',
+            './客图3/2024-11-18/05.jpg',
+            './客图3/2024-11-18/06.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-19',
+          title: '客图3/2024-11-19',
+          ambientTint: '#F7EFEB',
+          cover: './客图3/2024-11-19/02.jpg',
+          photos: [
+            './客图3/2024-11-19/02.jpg',
+            './客图3/2024-11-19/03.jpg',
+            './客图3/2024-11-19/04.jpg',
+            './客图3/2024-11-19/05.jpg',
+            './客图3/2024-11-19/06.jpg',
+            './客图3/2024-11-19/07.jpg',
+            './客图3/2024-11-19/08.jpg',
+            './客图3/2024-11-19/09.jpg',
+            './客图3/2024-11-19/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-20',
+          title: '客图3/2024-11-20',
+          ambientTint: '#F7F1E9',
+          cover: './客图3/2024-11-20/07.jpg',
+          photos: [
+            './客图3/2024-11-20/07.jpg',
+            './客图3/2024-11-20/02.jpg',
+            './客图3/2024-11-20/03.jpg',
+            './客图3/2024-11-20/04.jpg',
+            './客图3/2024-11-20/05.jpg',
+            './客图3/2024-11-20/06.jpg',
+            './客图3/2024-11-20/08.jpg',
+            './客图3/2024-11-20/09.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-21',
+          title: '客图3/2024-11-21',
+          ambientTint: '#F3F2F0',
+          cover: './客图3/2024-11-21/05.jpg',
+          photos: [
+            './客图3/2024-11-21/05.jpg',
+            './客图3/2024-11-21/02.jpg',
+            './客图3/2024-11-21/03.jpg',
+            './客图3/2024-11-21/04.jpg',
+            './客图3/2024-11-21/06.jpg',
+            './客图3/2024-11-21/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-24',
+          title: '客图3/2024-11-24',
+          ambientTint: '#F3F2ED',
+          cover: './客图3/2024-11-24/08.jpg',
+          photos: [
+            './客图3/2024-11-24/08.jpg',
+            './客图3/2024-11-24/02.jpg',
+            './客图3/2024-11-24/03.jpg',
+            './客图3/2024-11-24/04.jpg',
+            './客图3/2024-11-24/05.jpg',
+            './客图3/2024-11-24/06.jpg',
+            './客图3/2024-11-24/07.jpg',
+            './客图3/2024-11-24/09.jpg',
+            './客图3/2024-11-24/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-25',
+          title: '客图3/2024-11-25',
+          ambientTint: '#F2F0EF',
+          cover: './客图3/2024-11-25/05.jpg',
+          photos: [
+            './客图3/2024-11-25/05.jpg',
+            './客图3/2024-11-25/02.jpg',
+            './客图3/2024-11-25/03.jpg',
+            './客图3/2024-11-25/04.jpg',
+            './客图3/2024-11-25/06.jpg',
+            './客图3/2024-11-25/07.jpg',
+            './客图3/2024-11-25/08.jpg',
+            './客图3/2024-11-25/09.jpg',
+            './客图3/2024-11-25/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-26',
+          title: '客图3/2024-11-26',
+          ambientTint: '#F1F0F0',
+          cover: './客图3/2024-11-26/03.jpg',
+          photos: [
+            './客图3/2024-11-26/03.jpg',
+            './客图3/2024-11-26/02.jpg',
+            './客图3/2024-11-26/04.jpg',
+            './客图3/2024-11-26/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-11-26_2',
+          title: '客图3/2024-11-26_2',
+          ambientTint: '#F6F1ED',
+          cover: './客图3/2024-11-26_2/04.jpg',
+          photos: [
+            './客图3/2024-11-26_2/04.jpg',
+            './客图3/2024-11-26_2/02.jpg',
+            './客图3/2024-11-26_2/03.jpg',
+            './客图3/2024-11-26_2/05.jpg',
+            './客图3/2024-11-26_2/06.jpg',
+            './客图3/2024-11-26_2/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-04',
+          title: '客图3/2024-12-04',
+          ambientTint: '#F7F1EC',
+          cover: './客图3/2024-12-04/09.jpg',
+          photos: [
+            './客图3/2024-12-04/09.jpg',
+            './客图3/2024-12-04/02.jpg',
+            './客图3/2024-12-04/03.jpg',
+            './客图3/2024-12-04/04.jpg',
+            './客图3/2024-12-04/05.jpg',
+            './客图3/2024-12-04/06.jpg',
+            './客图3/2024-12-04/07.jpg',
+            './客图3/2024-12-04/08.jpg',
+            './客图3/2024-12-04/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-05',
+          title: '客图3/2024-12-05',
+          ambientTint: '#F3F0EE',
+          cover: './客图3/2024-12-05/10.jpg',
+          photos: [
+            './客图3/2024-12-05/10.jpg',
+            './客图3/2024-12-05/02.jpg',
+            './客图3/2024-12-05/03.jpg',
+            './客图3/2024-12-05/04.jpg',
+            './客图3/2024-12-05/05.jpg',
+            './客图3/2024-12-05/06.jpg',
+            './客图3/2024-12-05/07.jpg',
+            './客图3/2024-12-05/08.jpg',
+            './客图3/2024-12-05/09.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-06',
+          title: '客图3/2024-12-06',
+          ambientTint: '#F4F2ED',
+          cover: './客图3/2024-12-06/06.jpg',
+          photos: [
+            './客图3/2024-12-06/06.jpg',
+            './客图3/2024-12-06/02.jpg',
+            './客图3/2024-12-06/03.jpg',
+            './客图3/2024-12-06/04.jpg',
+            './客图3/2024-12-06/07.jpg',
+            './客图3/2024-12-06/08.jpg',
+            './客图3/2024-12-06/09.jpg',
+            './客图3/2024-12-06/10.jpg',
+            './客图3/2024-12-06/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-07',
+          title: '客图3/2024-12-07',
+          ambientTint: '#F4F2ED',
+          cover: './客图3/2024-12-07/12.jpg',
+          photos: [
+            './客图3/2024-12-07/12.jpg',
+            './客图3/2024-12-07/02.jpg',
+            './客图3/2024-12-07/03.jpg',
+            './客图3/2024-12-07/04.jpg',
+            './客图3/2024-12-07/05.jpg',
+            './客图3/2024-12-07/06.jpg',
+            './客图3/2024-12-07/07.jpg',
+            './客图3/2024-12-07/08.jpg',
+            './客图3/2024-12-07/09.jpg',
+            './客图3/2024-12-07/10.jpg',
+            './客图3/2024-12-07/11.jpg',
+            './客图3/2024-12-07/13.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-15',
+          title: '客图3/2024-12-15',
+          ambientTint: '#EDF2F3',
+          cover: './客图3/2024-12-15/03.jpg',
+          photos: [
+            './客图3/2024-12-15/03.jpg',
+            './客图3/2024-12-15/02.jpg',
+            './客图3/2024-12-15/04.jpg',
+            './客图3/2024-12-15/05.jpg',
+            './客图3/2024-12-15/06.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-16',
+          title: '客图3/2024-12-16',
+          ambientTint: '#F0EFF0',
+          cover: './客图3/2024-12-16/10.jpg',
+          photos: [
+            './客图3/2024-12-16/10.jpg',
+            './客图3/2024-12-16/02.jpg',
+            './客图3/2024-12-16/03.jpg',
+            './客图3/2024-12-16/04.jpg',
+            './客图3/2024-12-16/05.jpg',
+            './客图3/2024-12-16/06.jpg',
+            './客图3/2024-12-16/07.jpg',
+            './客图3/2024-12-16/08.jpg',
+            './客图3/2024-12-16/09.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-17',
+          title: '客图3/2024-12-17',
+          ambientTint: '#F2F1EE',
+          cover: './客图3/2024-12-17/02.jpg',
+          photos: [
+            './客图3/2024-12-17/02.jpg',
+            './客图3/2024-12-17/03.jpg',
+            './客图3/2024-12-17/04.jpg',
+            './客图3/2024-12-17/05.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-18',
+          title: '客图3/2024-12-18',
+          ambientTint: '#F2F1F0',
+          cover: './客图3/2024-12-18/06.jpg',
+          photos: [
+            './客图3/2024-12-18/06.jpg',
+            './客图3/2024-12-18/02.jpg',
+            './客图3/2024-12-18/03.jpg',
+            './客图3/2024-12-18/04.jpg',
+            './客图3/2024-12-18/05.jpg',
+            './客图3/2024-12-18/07.jpg',
+            './客图3/2024-12-18/08.jpg',
+            './客图3/2024-12-18/09.jpg',
+            './客图3/2024-12-18/10.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-19',
+          title: '客图3/2024-12-19',
+          ambientTint: '#F6F1EA',
+          cover: './客图3/2024-12-19/06.jpg',
+          photos: [
+            './客图3/2024-12-19/06.jpg',
+            './客图3/2024-12-19/02.jpg',
+            './客图3/2024-12-19/03.jpg',
+            './客图3/2024-12-19/04.jpg',
+            './客图3/2024-12-19/05.jpg',
+            './客图3/2024-12-19/07.jpg',
+            './客图3/2024-12-19/08.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-21',
+          title: '客图3/2024-12-21',
+          ambientTint: '#F1F2F1',
+          cover: './客图3/2024-12-21/03.jpg',
+          photos: [
+            './客图3/2024-12-21/03.jpg',
+            './客图3/2024-12-21/02.jpg',
+            './客图3/2024-12-21/04.jpg',
+            './客图3/2024-12-21/05.jpg',
+            './客图3/2024-12-21/06.jpg',
+            './客图3/2024-12-21/07.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-23',
+          title: '客图3/2024-12-23',
+          ambientTint: '#F2F0EF',
+          cover: './客图3/2024-12-23/06.jpg',
+          photos: [
+            './客图3/2024-12-23/06.jpg',
+            './客图3/2024-12-23/02.jpg',
+            './客图3/2024-12-23/03.jpg',
+            './客图3/2024-12-23/04.jpg',
+            './客图3/2024-12-23/05.jpg',
+            './客图3/2024-12-23/07.jpg',
+            './客图3/2024-12-23/08.jpg',
+          ],
+        },
+        {
+          id: '客图3-2024-12-26',
+          title: '客图3/2024-12-26',
+          ambientTint: '#F2F1F0',
+          cover: './客图3/2024-12-26/03.jpg',
+          photos: [
+            './客图3/2024-12-26/03.jpg',
+            './客图3/2024-12-26/02.jpg',
+            './客图3/2024-12-26/05.jpg',
+            './客图3/2024-12-26/06.jpg',
+            './客图3/2024-12-26/04.jpg',
+          ],
+        },
+      ],
+
+      // 约拍须知配置（全程零 Emoji、零感叹号）
+      bookingGuide: {
+        // 价目表正上方极简设备说明
+        equipment: '设备：富士 xs20 + 1655 二代镜头（镜头价值 8390r，出片质感在线）',
+        // 2x2 细线价目表
+        rates: [
+          { label: '单人室内', price: '¥100', unit: '/ h' },
+          { label: '单人室外', price: '¥120', unit: '/ h' },
+          { label: '双人室内', price: '¥130', unit: '/ h' },
+          { label: '双人室外', price: '¥150', unit: '/ h' },
+        ],
+        // 底线提示框文案
+        notice: '特别说明：不接任何寺庙拍摄。',
+        // 4 条极简互斥手风琴折叠细则（默认全部收起）
+        rules: [
+          {
+            num: '01',
+            title: '预约与定金规则',
+            content: '定金 50r，预约以付定为准；如需取消或改期需要提前 48 小时告知，否则定金不退。',
+          },
+          {
+            num: '02',
+            title: '计时与迟到说明',
+            content: '不足 1h 按 1h 计算，超时 10min 以上按半小时计算，超时 30min 以上按一小时计算。时长从约定见面时间开始计算，迟到超过 30 分钟当日拍摄取消且定金不退；如需转场，转场时间计入拍摄时长内。',
+          },
+          {
+            num: '03',
+            title: '交通与场地门票',
+            content: '往返交通费用需由客户提供，优先公交地铁出行，如需打车会提前说明；如拍摄地需要门票，门票费用需由客户提供。',
+          },
+          {
+            num: '04',
+            title: '返图与精修细则',
+            content: '支付所有费用后底片全返；拍摄 1h 修 4 张，以此类推，上限 9 张，偏自然修图风格；返图后可免费调整一次，每次修图周期为 3 天。',
+          },
+        ],
+        // 底部联系方式与轻点复制配置
+        contact: {
+          label: '微信 / 小红书同号：zrj246',
+          copyValue: 'zrj246',
+          copiedText: '已复制',
+        },
+      },
+    };
+
+    /* =========================================================================
+       核心状态与交互逻辑（纯原生 JS）
+       ========================================================================= */
+    (function initGalleryApp() {
+      const state = {
+        activeTab: 'portfolio',
+        portfolioScrollY: 0,
+        currentAlbumIndex: -1,
+        currentPhotoIndex: 0,
+        activeStageLayer: 'A', // 'A' 或 'B'，用于主图平滑交叉淡入淡出
+        stageLoadToken: 0,
+        overlayOpen: false,
+        lightboxOpen: false,
+        lastOverlayCloseTime: 0,
+        copyTimer: null,
+      };
+
+      // DOM 引用
+      const els = {
+        topBar: document.getElementById('topBar'),
+        photographerName: document.getElementById('photographerName'),
+        tabBtnPortfolio: document.getElementById('tabBtnPortfolio'),
+        tabBtnGuide: document.getElementById('tabBtnGuide'),
+        tabIndicator: document.getElementById('tabIndicator'),
+        panelPortfolio: document.getElementById('panelPortfolio'),
+        panelGuide: document.getElementById('panelGuide'),
+        albumGrid: document.getElementById('albumGrid'),
+        backToTopBtn: document.getElementById('backToTopBtn'),
+        equipmentInfo: document.getElementById('equipmentInfo'),
+        rateGrid: document.getElementById('rateGrid'),
+        noticeBox: document.getElementById('noticeBox'),
+        accordionList: document.getElementById('accordionList'),
+        contactCopyBtn: document.getElementById('contactCopyBtn'),
+        copyFeedback: document.getElementById('copyFeedback'),
+        albumOverlay: document.getElementById('albumOverlay'),
+        stageArea: document.getElementById('stageArea'),
+        stageTrack: document.getElementById('stageTrack'),
+        stageFrame: document.getElementById('stageFrame'),
+        stageImgA: document.getElementById('stageImgA'),
+        stageImgB: document.getElementById('stageImgB'),
+        stageZoomBtn: document.getElementById('stageZoomBtn'),
+        fanDeck: document.getElementById('fanDeck'),
+        lightbox: document.getElementById('lightbox'),
+        lightboxBackdrop: document.getElementById('lightboxBackdrop'),
+        lightboxViewport: document.getElementById('lightboxViewport'),
+        lightboxMediaWrap: document.getElementById('lightboxMediaWrap'),
+        lightboxImg: document.getElementById('lightboxImg'),
+      };
+
+      // 移动端触摸方向保护：仅在明确横向滑动（|dx| > |dy|）时拦截默认行为，绝不阻塞原生纵向滚动
+      function attachHorizontalTouchGuard(targetEl) {
+        let tx = 0;
+        let ty = 0;
+        let axis = null;
+
+        targetEl.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            tx = e.touches[0].clientX;
+            ty = e.touches[0].clientY;
+            axis = null;
+          },
+          { passive: true }
+        );
+
+        targetEl.addEventListener(
+          'touchmove',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - tx;
+            const dy = e.touches[0].clientY - ty;
+            if (!axis && Math.hypot(dx, dy) > 6) {
+              axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            }
+            if (axis === 'x' && e.cancelable) {
+              e.preventDefault();
+            }
+          },
+          { passive: false }
+        );
+
+        targetEl.addEventListener(
+          'touchend',
+          () => {
+            axis = null;
+          },
+          { passive: true }
+        );
+      }
+
+      // 相对路径分段 URL 编码：安全处理中文目录、中文文件名与空格，确保本地预览与 Vercel 部署均不裂图
+      function encodeAssetUrl(rawPath) {
+        if (!rawPath || /^(https?:|data:|blob:)/i.test(rawPath)) return rawPath;
+        return rawPath
+          .split('/')
+          .map((seg) => {
+            if (!seg || seg === '.' || seg === '..') return seg;
+            try {
+              return encodeURIComponent(decodeURIComponent(seg));
+            } catch (_) {
+              return encodeURIComponent(seg);
+            }
+          })
+          .join('/');
+      }
+
+      // 通用图片加载温柔淡入（浅灰底占位 -> 加载完成后 0.4s 平滑淡入）
+      function bindImageFadeIn(img) {
+        const reveal = () => {
+          requestAnimationFrame(() => {
+            img.classList.add('is-loaded');
+          });
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          reveal();
+        } else {
+          img.addEventListener('load', reveal, { once: true });
+          img.addEventListener('error', reveal, { once: true });
+        }
+      }
+
+      // 静默复制文本到剪贴板（优先 Clipboard API，降级 execCommand）
+      function copyTextSilently(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+        }
+        fallbackCopyText(text);
+        return Promise.resolve();
+      }
+
+      function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      /* -----------------------------------------------------------------------
+         1. 初始渲染（全部读取自 SITE_CONFIG）
+         ----------------------------------------------------------------------- */
+      function renderStaticContent() {
+        document.title = SITE_CONFIG.photographerName;
+        els.photographerName.textContent = SITE_CONFIG.photographerName;
+
+        // 渲染作品集：标准 2 列 3:4 极紧纯图照片墙（8px 间距，4px 圆角，人像构图重心 25%）
+        const albumFrag = document.createDocumentFragment();
+        SITE_CONFIG.albums.forEach((album, index) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'album-card';
+          btn.dataset.albumIndex = String(index);
+          btn.setAttribute('aria-label', album.title);
+
+          const coverWrap = document.createElement('div');
+          coverWrap.className = 'album-cover-wrap aspect-[3/4] rounded-[4px]';
+
+          const img = document.createElement('img');
+          img.className = 'album-cover-img object-cover object-[center_25%]';
+          img.alt = album.title;
+          img.loading = index < 4 ? 'eager' : 'lazy';
+          img.decoding = 'async';
+          img.draggable = false;
+          img.src = encodeAssetUrl(album.cover);
+          bindImageFadeIn(img);
+
+          coverWrap.appendChild(img);
+
+          // 底部居中动态数量（1~5 个）末端渐隐缩小圆点提示（无底框、无文字）
+          const dotPresets = {
+            1: [
+              { size: 4, alpha: 0.92 },
+            ],
+            2: [
+              { size: 4, alpha: 0.92 },
+              { size: 3, alpha: 0.45 },
+            ],
+            3: [
+              { size: 4, alpha: 0.92 },
+              { size: 3.5, alpha: 0.62 },
+              { size: 2.4, alpha: 0.28 },
+            ],
+            4: [
+              { size: 4, alpha: 0.92 },
+              { size: 3.5, alpha: 0.65 },
+              { size: 3.5, alpha: 0.44 },
+              { size: 2.4, alpha: 0.27 },
+            ],
+            5: [
+              { size: 4, alpha: 0.92 },
+              { size: 3.5, alpha: 0.65 },
+              { size: 3.5, alpha: 0.5 },
+              { size: 3.5, alpha: 0.38 },
+              { size: 2.4, alpha: 0.26 },
+            ],
+          };
+
+          const photoCount = Array.isArray(album.photos) ? album.photos.length : 0;
+          const dotCount = Math.min(photoCount, 5);
+          if (dotCount >= 1) {
+            const dots = document.createElement('span');
+            dots.className = 'album-cover-dots';
+            dots.setAttribute('aria-hidden', 'true');
+            dotPresets[dotCount].forEach((spec) => {
+              const dot = document.createElement('span');
+              dot.className = 'album-cover-dot';
+              dot.style.width = `${spec.size}px`;
+              dot.style.height = `${spec.size}px`;
+              dot.style.backgroundColor = `rgba(255, 255, 255, ${spec.alpha})`;
+              dots.appendChild(dot);
+            });
+            coverWrap.appendChild(dots);
+          }
+
+          btn.appendChild(coverWrap);
+          albumFrag.appendChild(btn);
+        });
+        els.albumGrid.appendChild(albumFrag);
+
+        // 渲染约拍须知：设备说明 + 2x2 细线价目表 + 提示框 + 联系方式
+        const guide = SITE_CONFIG.bookingGuide;
+        els.equipmentInfo.textContent = guide.equipment;
+
+        const rateFrag = document.createDocumentFragment();
+        guide.rates.forEach((item) => {
+          const cell = document.createElement('div');
+          cell.className = 'rate-cell';
+
+          const label = document.createElement('span');
+          label.className = 'rate-label';
+          label.textContent = item.label;
+
+          const priceRow = document.createElement('div');
+          priceRow.className = 'rate-price';
+
+          const amount = document.createElement('span');
+          amount.className = 'rate-amount';
+          amount.textContent = item.price;
+
+          const unit = document.createElement('span');
+          unit.className = 'rate-unit';
+          unit.textContent = item.unit;
+
+          priceRow.appendChild(amount);
+          priceRow.appendChild(unit);
+          cell.appendChild(label);
+          cell.appendChild(priceRow);
+          rateFrag.appendChild(cell);
+        });
+        els.rateGrid.appendChild(rateFrag);
+
+        els.noticeBox.textContent = guide.notice;
+        els.contactCopyBtn.textContent = guide.contact.label;
+        els.copyFeedback.textContent = guide.contact.copiedText;
+
+        els.contactCopyBtn.addEventListener('click', () => {
+          copyTextSilently(guide.contact.copyValue);
+          els.copyFeedback.classList.add('is-visible');
+          if (state.copyTimer) {
+            window.clearTimeout(state.copyTimer);
+          }
+          state.copyTimer = window.setTimeout(() => {
+            els.copyFeedback.classList.remove('is-visible');
+            state.copyTimer = null;
+          }, 1500);
+        });
+
+        // 渲染 4 条手风琴折叠细则（默认全部收起，点击互斥展开）
+        const accFrag = document.createDocumentFragment();
+        guide.rules.forEach((rule, idx) => {
+          const item = document.createElement('div');
+          item.className = 'accordion-item';
+
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'accordion-trigger';
+          trigger.setAttribute('aria-expanded', 'false');
+          trigger.setAttribute('aria-controls', `rule-panel-${idx}`);
+
+          const titleGroup = document.createElement('span');
+          titleGroup.className = 'accordion-title-group';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'accordion-num';
+          numSpan.textContent = rule.num;
+
+          const slashSpan = document.createElement('span');
+          slashSpan.className = 'accordion-slash';
+          slashSpan.textContent = '/';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'accordion-title';
+          titleSpan.textContent = rule.title;
+
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'accordion-icon';
+          iconSpan.setAttribute('aria-hidden', 'true');
+
+          titleGroup.appendChild(numSpan);
+          titleGroup.appendChild(slashSpan);
+          titleGroup.appendChild(titleSpan);
+          trigger.appendChild(titleGroup);
+          trigger.appendChild(iconSpan);
+
+          const bodyGrid = document.createElement('div');
+          bodyGrid.id = `rule-panel-${idx}`;
+          bodyGrid.className = 'accordion-body-grid';
+
+          const bodyInner = document.createElement('div');
+          bodyInner.className = 'accordion-body-inner';
+
+          const content = document.createElement('p');
+          content.className = 'accordion-content';
+          content.textContent = rule.content;
+
+          bodyInner.appendChild(content);
+          bodyGrid.appendChild(bodyInner);
+          item.appendChild(trigger);
+          item.appendChild(bodyGrid);
+
+          trigger.addEventListener('click', () => {
+            const willExpand = !item.classList.contains('is-expanded');
+            // 互斥收起其他已展开条目
+            els.accordionList.querySelectorAll('.accordion-item.is-expanded').forEach((other) => {
+              if (other !== item) {
+                other.classList.remove('is-expanded');
+                const otherBtn = other.querySelector('.accordion-trigger');
+                if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+              }
+            });
+            item.classList.toggle('is-expanded', willExpand);
+            trigger.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+          });
+
+          accFrag.appendChild(item);
+        });
+        els.accordionList.appendChild(accFrag);
+      }
+
+      /* -----------------------------------------------------------------------
+         2. 交互式毛玻璃顶栏 + 双标签平滑切换（记忆作品集滚动位置） + 返回顶部按钮
+         ----------------------------------------------------------------------- */
+      function getScrollY() {
+        return window.scrollY || document.documentElement.scrollTop || 0;
+      }
+
+      function updateTopBarFrost() {
+        const shouldFrost = state.activeTab === 'guide' || getScrollY() > 20;
+        els.topBar.classList.toggle('is-frosted', shouldFrost);
+      }
+
+      function updateBackToTopVisibility() {
+        const shouldShow =
+          state.activeTab === 'portfolio' &&
+          !state.overlayOpen &&
+          !state.lightboxOpen &&
+          getScrollY() > 300;
+        els.backToTopBtn.classList.toggle('is-visible', shouldShow);
+      }
+
+      function handlePageScroll() {
+        updateTopBarFrost();
+        updateBackToTopVisibility();
+      }
+
+      function updateTabIndicator(immediate) {
+        const activeBtn = state.activeTab === 'portfolio' ? els.tabBtnPortfolio : els.tabBtnGuide;
+        if (!activeBtn) return;
+        if (immediate) {
+          els.tabIndicator.style.transition = 'none';
+        }
+        els.tabIndicator.style.width = `${activeBtn.offsetWidth}px`;
+        els.tabIndicator.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+        if (immediate) {
+          requestAnimationFrame(() => {
+            els.tabIndicator.style.transition = '';
+          });
+        }
+      }
+
+      function switchTab(tabName) {
+        if (state.activeTab === tabName) return;
+
+        // 从「作品集」切换到「约拍须知」前先记忆作品集滚动高度
+        if (state.activeTab === 'portfolio' && tabName === 'guide') {
+          state.portfolioScrollY = getScrollY();
+        }
+
+        state.activeTab = tabName;
+
+        const isPortfolio = tabName === 'portfolio';
+        els.tabBtnPortfolio.classList.toggle('is-active', isPortfolio);
+        els.tabBtnGuide.classList.toggle('is-active', !isPortfolio);
+        els.tabBtnPortfolio.setAttribute('aria-selected', String(isPortfolio));
+        els.tabBtnGuide.setAttribute('aria-selected', String(!isPortfolio));
+        updateTabIndicator(false);
+
+        const showPanel = isPortfolio ? els.panelPortfolio : els.panelGuide;
+        const hidePanel = isPortfolio ? els.panelGuide : els.panelPortfolio;
+
+        hidePanel.classList.remove('is-shown');
+        hidePanel.classList.remove('is-visible');
+
+        showPanel.classList.add('is-visible');
+
+        if (!isPortfolio) {
+          // 切入「约拍须知」立即重置到顶部方便从头阅读
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          document.documentElement.scrollTop = 0;
+          updateTopBarFrost();
+          updateBackToTopVisibility();
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              showPanel.classList.add('is-shown');
+            });
+          });
+        } else {
+          // 切回「作品集」在容器渲染完成后瞬间恢复上次浏览位置，并同步顶栏毛玻璃与返回顶部按钮状态
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: state.portfolioScrollY, behavior: 'auto' });
+            document.documentElement.scrollTop = state.portfolioScrollY;
+            updateTopBarFrost();
+            updateBackToTopVisibility();
+            requestAnimationFrame(() => {
+              showPanel.classList.add('is-shown');
+            });
+          });
+        }
+      }
+
+      els.tabBtnPortfolio.addEventListener('click', () => switchTab('portfolio'));
+      els.tabBtnGuide.addEventListener('click', () => switchTab('guide'));
+      els.backToTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      window.addEventListener('scroll', handlePageScroll, { passive: true });
+
+      /* -----------------------------------------------------------------------
+         3. 相册覆盖层：动态氛围底色 + 上方主图交叉淡入淡出 + 下方扇形摊牌
+         ----------------------------------------------------------------------- */
+      function getCurrentAlbum() {
+        return SITE_CONFIG.albums[state.currentAlbumIndex] || null;
+      }
+
+      function preloadAlbumPhotos(album) {
+        if (!album) return;
+        album.photos.forEach((src) => {
+          const loader = new Image();
+          loader.src = encodeAssetUrl(src);
+        });
+      }
+
+      function computeFanGeometry(count, deckWidth) {
+        // 依据张数与容器宽度计算舒展弧形扇面，同时限制多图相册（10~18张）最大偏角与下垂量防止出界
+        const usableWidth = Math.max(260, Math.min(deckWidth || 360, 410));
+        const cardWidth = 68;
+        const maxSpan = usableWidth - cardWidth - 36;
+        const half = Math.max(1, (count - 1) / 2);
+        const defaultStep = count <= 5 ? 52 : 46;
+        const xStep = count > 1 ? Math.min(defaultStep, maxSpan / (count - 1)) : 0;
+        const defaultAngle = count <= 5 ? 9.5 : 8.2;
+        const angleStep = Math.min(defaultAngle, 24 / half);
+        const defaultDrop = count <= 5 ? 5.8 : 4.8;
+        const arcDrop = Math.min(defaultDrop, 26 / (half * half));
+        return { xStep, angleStep, arcDrop };
+      }
+
+      function renderFanCards(album, activeIdx) {
+        els.fanDeck.classList.remove('is-fanned');
+        els.fanDeck.innerHTML = '';
+
+        const count = album.photos.length;
+        const half = (count - 1) / 2;
+        const { xStep, angleStep, arcDrop } = computeFanGeometry(count, els.fanDeck.clientWidth);
+
+        const frag = document.createDocumentFragment();
+        album.photos.forEach((src, i) => {
+          const offset = i - half;
+          const x = offset * xStep;
+          const y = offset * offset * arcDrop;
+          const rot = offset * angleStep;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'fan-card';
+          if (i === activeIdx) card.classList.add('is-active');
+          card.dataset.photoIndex = String(i);
+          card.setAttribute('role', 'tab');
+          card.setAttribute('aria-selected', String(i === activeIdx));
+          card.setAttribute('aria-label', `${album.title} 第 ${i + 1} 张`);
+
+          card.style.setProperty('--fan-x', `${x.toFixed(1)}px`);
+          card.style.setProperty('--fan-y', `${y.toFixed(1)}px`);
+          card.style.setProperty('--fan-rot', `${rot.toFixed(2)}deg`);
+          card.style.zIndex = String(i === activeIdx ? count + 10 : i + 1);
+
+          const img = document.createElement('img');
+          img.alt = `${album.title} ${i + 1}`;
+          img.draggable = false;
+          img.src = encodeAssetUrl(src);
+          bindImageFadeIn(img);
+
+          card.appendChild(img);
+          card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!fanScrub.suppressClick) {
+              selectPhoto(i, true);
+            }
+          });
+
+          frag.appendChild(card);
+        });
+        els.fanDeck.appendChild(frag);
+
+        // 下一帧平滑展开扇面（零回弹，到位后静止）
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (state.overlayOpen) {
+              els.fanDeck.classList.add('is-fanned');
+            }
+          });
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         3b. 底部扇形：手指 / 鼠标横向扫牌实时联动切图（严格区分横向与纵向）
+         ----------------------------------------------------------------------- */
+      const fanScrub = {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        axis: null, // null | 'x' | 'y'
+        downIndex: -1,
+        suppressClick: false,
+      };
+
+      attachHorizontalTouchGuard(els.fanDeck);
+
+      function getFanIndexFromClientX(clientX) {
+        const album = getCurrentAlbum();
+        if (!album || !album.photos.length) return -1;
+        const count = album.photos.length;
+        const rect = els.fanDeck.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const half = (count - 1) / 2;
+        const { xStep } = computeFanGeometry(count, els.fanDeck.clientWidth);
+
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < count; i += 1) {
+          const cardCenterX = centerX + (i - half) * xStep;
+          const dist = Math.abs(clientX - cardCenterX);
+          if (dist < minDist) {
+            minDist = dist;
+            nearestIdx = i;
+          }
+        }
+        return nearestIdx;
+      }
+
+      els.fanDeck.addEventListener('pointerdown', (e) => {
+        if (!state.overlayOpen || state.lightboxOpen) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        // 仅当起手落在扇形卡片上时接管切牌并拦截冒泡；落在空白区则交给覆盖层轻点退出
+        const targetCard = e.target.closest('.fan-card');
+        if (!targetCard) return;
+        e.stopPropagation();
+
+        fanScrub.active = true;
+        fanScrub.pointerId = e.pointerId;
+        fanScrub.startX = e.clientX;
+        fanScrub.startY = e.clientY;
+        fanScrub.axis = null;
+        fanScrub.suppressClick = false;
+        fanScrub.downIndex = Number(targetCard.dataset.photoIndex);
+
+        if (els.fanDeck.setPointerCapture) {
+          try { els.fanDeck.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      els.fanDeck.addEventListener('pointermove', (e) => {
+        if (!fanScrub.active || e.pointerId !== fanScrub.pointerId) return;
+        const dx = e.clientX - fanScrub.startX;
+        const dy = e.clientY - fanScrub.startY;
+
+        if (!fanScrub.axis && Math.hypot(dx, dy) > 6) {
+          fanScrub.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+          if (fanScrub.axis === 'x') {
+            fanScrub.suppressClick = true;
+          }
+        }
+
+        if (fanScrub.axis === 'x') {
+          const hitIdx = getFanIndexFromClientX(e.clientX);
+          if (hitIdx >= 0 && hitIdx !== state.currentPhotoIndex) {
+            selectPhoto(hitIdx, true);
+          }
+        }
+      });
+
+      function finishFanScrub(e) {
+        if (!fanScrub.active || e.pointerId !== fanScrub.pointerId) return;
+        fanScrub.active = false;
+        if (els.fanDeck.releasePointerCapture) {
+          try { els.fanDeck.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        if (!fanScrub.axis && fanScrub.downIndex >= 0) {
+          selectPhoto(fanScrub.downIndex, true);
+        }
+
+        if (fanScrub.suppressClick) {
+          window.setTimeout(() => {
+            fanScrub.suppressClick = false;
+          }, 0);
+        }
+      }
+
+      els.fanDeck.addEventListener('pointerup', finishFanScrub);
+      els.fanDeck.addEventListener('pointercancel', finishFanScrub);
+
+      function syncFanActiveState(activeIdx) {
+        const cards = els.fanDeck.querySelectorAll('.fan-card');
+        const count = cards.length;
+        cards.forEach((card, i) => {
+          const isActive = i === activeIdx;
+          card.classList.toggle('is-active', isActive);
+          card.setAttribute('aria-selected', String(isActive));
+          card.style.zIndex = String(isActive ? count + 10 : i + 1);
+        });
+      }
+
+      function syncStageAspectRatio(img) {
+        if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          const ratio = img.naturalWidth / img.naturalHeight;
+          els.stageFrame.style.setProperty('--stage-ratio', ratio.toFixed(4));
+        }
+      }
+
+      function updateStageImage(src, altText, immediate) {
+        const token = ++state.stageLoadToken;
+        const incoming = state.activeStageLayer === 'A' ? els.stageImgB : els.stageImgA;
+        const outgoing = state.activeStageLayer === 'A' ? els.stageImgA : els.stageImgB;
+        const resolvedSrc = encodeAssetUrl(src);
+
+        if (immediate) {
+          outgoing.classList.remove('is-current', 'is-fading-out');
+          incoming.classList.remove('is-fading-out', 'is-current');
+          incoming.src = resolvedSrc;
+          incoming.alt = altText;
+
+          const revealImmediate = () => {
+            if (token !== state.stageLoadToken) return;
+            syncStageAspectRatio(incoming);
+            incoming.classList.add('is-current');
+            state.activeStageLayer = state.activeStageLayer === 'A' ? 'B' : 'A';
+          };
+
+          if (incoming.complete && incoming.naturalWidth > 0) {
+            requestAnimationFrame(revealImmediate);
+          } else {
+            incoming.onload = () => {
+              incoming.onload = null;
+              requestAnimationFrame(revealImmediate);
+            };
+            incoming.onerror = () => {
+              incoming.onerror = null;
+              requestAnimationFrame(revealImmediate);
+            };
+          }
+          return;
+        }
+
+        incoming.classList.remove('is-fading-out', 'is-current');
+        incoming.src = resolvedSrc;
+        incoming.alt = altText;
+
+        const commitCrossfade = () => {
+          if (token !== state.stageLoadToken) return;
+          syncStageAspectRatio(incoming);
+          outgoing.classList.remove('is-current');
+          outgoing.classList.add('is-fading-out');
+          incoming.classList.add('is-current');
+          state.activeStageLayer = state.activeStageLayer === 'A' ? 'B' : 'A';
+        };
+
+        if (incoming.complete && incoming.naturalWidth > 0) {
+          requestAnimationFrame(commitCrossfade);
+        } else {
+          incoming.onload = () => {
+            incoming.onload = null;
+            requestAnimationFrame(commitCrossfade);
+          };
+          incoming.onerror = () => {
+            incoming.onerror = null;
+            requestAnimationFrame(commitCrossfade);
+          };
+        }
+      }
+
+      function selectPhoto(index, animate) {
+        const album = getCurrentAlbum();
+        if (!album) return;
+        const clamped = Math.max(0, Math.min(album.photos.length - 1, index));
+        if (clamped === state.currentPhotoIndex && animate) return;
+
+        state.currentPhotoIndex = clamped;
+        const src = album.photos[clamped];
+        updateStageImage(src, `${album.title} ${clamped + 1}`, !animate);
+        syncFanActiveState(clamped);
+      }
+
+      function openAlbumOverlay(albumIndex) {
+        const album = SITE_CONFIG.albums[albumIndex];
+        if (!album) return;
+
+        state.currentAlbumIndex = albumIndex;
+        state.currentPhotoIndex = 0;
+        state.overlayOpen = true;
+
+        // 动态氛围底色平滑过渡
+        els.albumOverlay.style.backgroundColor = album.ambientTint || '#F5F2EB';
+
+        // 锁定底层页面滚动
+        document.documentElement.style.overflowY = 'hidden';
+
+        // 初始化首张主图
+        els.stageTrack.classList.add('no-transition');
+        els.stageTrack.style.transform = 'translate3d(0, 0, 0)';
+        updateStageImage(album.photos[0], `${album.title} 1`, true);
+
+        els.albumOverlay.classList.add('is-open');
+        els.albumOverlay.setAttribute('aria-hidden', 'false');
+        updateBackToTopVisibility();
+
+        renderFanCards(album, 0);
+        preloadAlbumPhotos(album);
+      }
+
+      function closeAlbumOverlay() {
+        if (!state.overlayOpen) return;
+        state.overlayOpen = false;
+        state.lastOverlayCloseTime = performance.now();
+        els.fanDeck.classList.remove('is-fanned');
+        els.albumOverlay.classList.remove('is-open');
+        els.albumOverlay.setAttribute('aria-hidden', 'true');
+        document.documentElement.style.overflowY = '';
+        updateBackToTopVisibility();
+      }
+
+      // 绑定外层网格点击打开相册（带极短防穿透保护，避免退出覆盖层时误点底层封面）
+      els.albumGrid.addEventListener('click', (e) => {
+        if (performance.now() - state.lastOverlayCloseTime < 340) return;
+        const card = e.target.closest('.album-card');
+        if (!card) return;
+        const idx = Number(card.dataset.albumIndex);
+        if (!Number.isNaN(idx)) {
+          openAlbumOverlay(idx);
+        }
+      });
+
+      // 扇形覆盖层空白处：轻点退出 + 向下轻滑顺手退出（不干扰主图与扇形卡片交互）
+      const overlayDismiss = {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        dx: 0,
+        dy: 0,
+        moved: false,
+      };
+
+      els.albumOverlay.addEventListener('pointerdown', (e) => {
+        if (!state.overlayOpen || state.lightboxOpen) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.target.closest('#stageFrame, .fan-card')) return;
+
+        overlayDismiss.active = true;
+        overlayDismiss.pointerId = e.pointerId;
+        overlayDismiss.startX = e.clientX;
+        overlayDismiss.startY = e.clientY;
+        overlayDismiss.dx = 0;
+        overlayDismiss.dy = 0;
+        overlayDismiss.moved = false;
+      });
+
+      els.albumOverlay.addEventListener('pointermove', (e) => {
+        if (!overlayDismiss.active || e.pointerId !== overlayDismiss.pointerId) return;
+        overlayDismiss.dx = e.clientX - overlayDismiss.startX;
+        overlayDismiss.dy = e.clientY - overlayDismiss.startY;
+        if (Math.hypot(overlayDismiss.dx, overlayDismiss.dy) > 10) {
+          overlayDismiss.moved = true;
+        }
+      });
+
+      function finishOverlayDismiss(e) {
+        if (!overlayDismiss.active || e.pointerId !== overlayDismiss.pointerId) return;
+        overlayDismiss.active = false;
+
+        // 轻点任意空白区域 -> 平滑退出
+        if (!overlayDismiss.moved) {
+          closeAlbumOverlay();
+          return;
+        }
+
+        // 在空白处向下轻滑 -> 顺手退出
+        if (overlayDismiss.dy > 48 && overlayDismiss.dy > Math.abs(overlayDismiss.dx) * 1.2) {
+          closeAlbumOverlay();
+        }
+      }
+
+      els.albumOverlay.addEventListener('pointerup', finishOverlayDismiss);
+      els.albumOverlay.addEventListener('pointercancel', (e) => {
+        if (!overlayDismiss.active || e.pointerId !== overlayDismiss.pointerId) return;
+        overlayDismiss.active = false;
+      });
+
+      // 触摸端空白处向下轻滑兜底（防止部分移动浏览器因 pan-y 提前取消 pointermove）
+      let overlayTouchStart = null;
+      els.albumOverlay.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!state.overlayOpen || state.lightboxOpen || e.touches.length !== 1) return;
+          if (e.target.closest('#stageFrame, .fan-card')) {
+            overlayTouchStart = null;
+            return;
+          }
+          overlayTouchStart = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          };
+        },
+        { passive: true }
+      );
+
+      els.albumOverlay.addEventListener(
+        'touchend',
+        (e) => {
+          if (!overlayTouchStart || !state.overlayOpen || state.lightboxOpen) return;
+          const touch = e.changedTouches && e.changedTouches[0];
+          if (touch) {
+            const dx = touch.clientX - overlayTouchStart.x;
+            const dy = touch.clientY - overlayTouchStart.y;
+            if (dy > 48 && dy > Math.abs(dx) * 1.2) {
+              closeAlbumOverlay();
+            }
+          }
+          overlayTouchStart = null;
+        },
+        { passive: true }
+      );
+
+      // 窗口尺寸变化时平滑重新排布扇形坐标与顶栏指示条
+      window.addEventListener('resize', () => {
+        updateTabIndicator(true);
+        if (!state.overlayOpen) return;
+        const album = getCurrentAlbum();
+        if (!album) return;
+        const cards = els.fanDeck.querySelectorAll('.fan-card');
+        const count = cards.length;
+        const half = (count - 1) / 2;
+        const { xStep, angleStep, arcDrop } = computeFanGeometry(count, els.fanDeck.clientWidth);
+        cards.forEach((card, i) => {
+          const offset = i - half;
+          card.style.setProperty('--fan-x', `${(offset * xStep).toFixed(1)}px`);
+          card.style.setProperty('--fan-y', `${(offset * offset * arcDrop).toFixed(1)}px`);
+          card.style.setProperty('--fan-rot', `${(offset * angleStep).toFixed(2)}deg`);
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+         4. 上方主图区：仅绑定于主图相框，严格区分横向/纵向，轻点进入灯箱
+         ----------------------------------------------------------------------- */
+      const stageDrag = {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        dx: 0,
+        axis: null, // null | 'x' | 'y'
+      };
+
+      attachHorizontalTouchGuard(els.stageFrame);
+
+      els.stageZoomBtn.addEventListener('pointerdown', (e) => {
+        // 阻止放大镜按钮触发主图拖拽与覆盖层关闭，直接响应点击打开灯箱
+        e.stopPropagation();
+      });
+      els.stageZoomBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openLightbox();
+      });
+
+      els.stageFrame.addEventListener('click', (e) => {
+        // 拦截点击冒泡，绝不触发空白处退出
+        e.stopPropagation();
+      });
+
+      els.stageFrame.addEventListener('pointerdown', (e) => {
+        if (!state.overlayOpen || state.lightboxOpen) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.stopPropagation();
+
+        stageDrag.active = true;
+        stageDrag.pointerId = e.pointerId;
+        stageDrag.startX = e.clientX;
+        stageDrag.startY = e.clientY;
+        stageDrag.dx = 0;
+        stageDrag.axis = null;
+
+        els.stageFrame.classList.add('is-dragging');
+        els.stageTrack.classList.add('no-transition');
+        if (els.stageFrame.setPointerCapture) {
+          try { els.stageFrame.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      els.stageFrame.addEventListener('pointermove', (e) => {
+        if (!stageDrag.active || e.pointerId !== stageDrag.pointerId) return;
+        const album = getCurrentAlbum();
+        if (!album) return;
+
+        const rawDx = e.clientX - stageDrag.startX;
+        const rawDy = e.clientY - stageDrag.startY;
+        if (!stageDrag.axis && Math.hypot(rawDx, rawDy) > 7) {
+          stageDrag.axis = Math.abs(rawDx) > Math.abs(rawDy) ? 'x' : 'y';
+        }
+
+        // 仅明确横向滑动时跟手平移切图，纵向手势不干扰
+        if (stageDrag.axis !== 'x') return;
+
+        // 首尾边缘柔和阻尼
+        const atStart = state.currentPhotoIndex === 0 && rawDx > 0;
+        const atEnd = state.currentPhotoIndex === album.photos.length - 1 && rawDx < 0;
+        const dampedDx = (atStart || atEnd) ? rawDx * 0.24 : rawDx * 0.65;
+        stageDrag.dx = rawDx;
+
+        els.stageTrack.style.transform = `translate3d(${dampedDx.toFixed(1)}px, 0, 0)`;
+      });
+
+      function finishStageDrag(e) {
+        if (!stageDrag.active || e.pointerId !== stageDrag.pointerId) return;
+        stageDrag.active = false;
+        els.stageFrame.classList.remove('is-dragging');
+
+        if (els.stageFrame.releasePointerCapture) {
+          try { els.stageFrame.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        const album = getCurrentAlbum();
+        const threshold = 44;
+
+        els.stageTrack.classList.remove('no-transition');
+        els.stageTrack.style.transform = 'translate3d(0, 0, 0)';
+
+        if (!stageDrag.axis) {
+          // 轻点主图相框 → 打开纯黑全屏灯箱
+          openLightbox();
+          return;
+        }
+
+        if (stageDrag.axis !== 'x' || !album) return;
+        if (stageDrag.dx < -threshold && state.currentPhotoIndex < album.photos.length - 1) {
+          selectPhoto(state.currentPhotoIndex + 1, true);
+        } else if (stageDrag.dx > threshold && state.currentPhotoIndex > 0) {
+          selectPhoto(state.currentPhotoIndex - 1, true);
+        }
+      }
+
+      els.stageFrame.addEventListener('pointerup', finishStageDrag);
+      els.stageFrame.addEventListener('pointercancel', finishStageDrag);
+
+      /* -----------------------------------------------------------------------
+         5. 纯黑全屏灯箱：无关闭按钮 / 点任意处关闭 / 左右滑切 / 下拉缩小关闭
+         ----------------------------------------------------------------------- */
+      function resetLightboxTransforms(animate) {
+        els.lightboxBackdrop.classList.toggle('no-transition', !animate);
+        els.lightboxMediaWrap.classList.toggle('no-transition', !animate);
+        els.lightboxBackdrop.style.opacity = '';
+        els.lightboxMediaWrap.style.transform = '';
+        els.lightboxMediaWrap.style.opacity = '';
+      }
+
+      function renderLightboxPhoto(animateFade) {
+        const album = getCurrentAlbum();
+        if (!album) return;
+        const src = encodeAssetUrl(album.photos[state.currentPhotoIndex]);
+        const alt = `${album.title} ${state.currentPhotoIndex + 1}`;
+
+        if (!animateFade) {
+          els.lightboxImg.style.opacity = '1';
+          els.lightboxImg.src = src;
+          els.lightboxImg.alt = alt;
+          return;
+        }
+
+        els.lightboxImg.style.opacity = '0.25';
+        els.lightboxImg.src = src;
+        els.lightboxImg.alt = alt;
+        const restore = () => {
+          requestAnimationFrame(() => {
+            els.lightboxImg.style.opacity = '1';
+          });
+        };
+        if (els.lightboxImg.complete) {
+          restore();
+        } else {
+          els.lightboxImg.onload = () => {
+            els.lightboxImg.onload = null;
+            restore();
+          };
+        }
+      }
+
+      function openLightbox() {
+        if (!state.overlayOpen || state.lightboxOpen) return;
+        state.lightboxOpen = true;
+        updateBackToTopVisibility();
+
+        resetLightboxTransforms(false);
+        renderLightboxPhoto(false);
+
+        els.lightbox.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => {
+          els.lightbox.classList.add('is-open');
+        });
+      }
+
+      function closeLightbox(fromPullDown) {
+        if (!state.lightboxOpen) return;
+        state.lightboxOpen = false;
+        updateBackToTopVisibility();
+
+        // 退出时确保与扇形视图同步（切换过程已同步，此处再次兜底保证一致）
+        const album = getCurrentAlbum();
+        if (album) {
+          updateStageImage(
+            album.photos[state.currentPhotoIndex],
+            `${album.title} ${state.currentPhotoIndex + 1}`,
+            true
+          );
+          syncFanActiveState(state.currentPhotoIndex);
+        }
+
+        els.lightboxBackdrop.classList.remove('no-transition');
+        els.lightboxMediaWrap.classList.remove('no-transition');
+
+        if (fromPullDown) {
+          els.lightboxBackdrop.style.opacity = '0';
+          els.lightboxMediaWrap.style.opacity = '0';
+          els.lightboxMediaWrap.style.transform = 'translate3d(0, 120px, 0) scale(0.76)';
+        } else {
+          els.lightboxBackdrop.style.opacity = '';
+          els.lightboxMediaWrap.style.transform = '';
+          els.lightboxMediaWrap.style.opacity = '';
+        }
+
+        els.lightbox.classList.remove('is-open');
+        els.lightbox.setAttribute('aria-hidden', 'true');
+
+        window.setTimeout(() => {
+          if (!state.lightboxOpen) {
+            resetLightboxTransforms(false);
+          }
+        }, 360);
+      }
+
+      function stepLightboxPhoto(delta) {
+        const album = getCurrentAlbum();
+        if (!album) return false;
+        const nextIdx = state.currentPhotoIndex + delta;
+        if (nextIdx < 0 || nextIdx >= album.photos.length) return false;
+
+        state.currentPhotoIndex = nextIdx;
+        renderLightboxPhoto(true);
+        // 同步背后扇形视图与主图
+        updateStageImage(album.photos[nextIdx], `${album.title} ${nextIdx + 1}`, true);
+        syncFanActiveState(nextIdx);
+        return true;
+      }
+
+      // 灯箱手势状态（触摸 + 鼠标统一支持）
+      const lbGesture = {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        startTime: 0,
+        dx: 0,
+        dy: 0,
+        axis: null, // null | 'x' | 'y'
+      };
+
+      els.lightboxViewport.addEventListener('pointerdown', (e) => {
+        if (!state.lightboxOpen) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        lbGesture.active = true;
+        lbGesture.pointerId = e.pointerId;
+        lbGesture.startX = e.clientX;
+        lbGesture.startY = e.clientY;
+        lbGesture.startTime = performance.now();
+        lbGesture.dx = 0;
+        lbGesture.dy = 0;
+        lbGesture.axis = null;
+
+        els.lightboxBackdrop.classList.add('no-transition');
+        els.lightboxMediaWrap.classList.add('no-transition');
+
+        if (els.lightboxViewport.setPointerCapture) {
+          try { els.lightboxViewport.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      els.lightboxViewport.addEventListener('pointermove', (e) => {
+        if (!lbGesture.active || e.pointerId !== lbGesture.pointerId) return;
+        const album = getCurrentAlbum();
+        if (!album) return;
+
+        const dx = e.clientX - lbGesture.startX;
+        const dy = e.clientY - lbGesture.startY;
+        lbGesture.dx = dx;
+        lbGesture.dy = dy;
+
+        // 超过 8px 锁定水平或垂直手势轴，避免斜向抖动与误触关闭
+        if (!lbGesture.axis && Math.hypot(dx, dy) > 8) {
+          lbGesture.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        }
+
+        if (lbGesture.axis === 'x') {
+          const atStart = state.currentPhotoIndex === 0 && dx > 0;
+          const atEnd = state.currentPhotoIndex === album.photos.length - 1 && dx < 0;
+          const offsetX = (atStart || atEnd) ? dx * 0.25 : dx;
+          els.lightboxMediaWrap.style.transform = `translate3d(${offsetX.toFixed(1)}px, 0, 0) scale(1)`;
+        } else if (lbGesture.axis === 'y') {
+          if (dy > 0) {
+            // 向下拖动：跟手平移、平滑缩小、纯黑背景同步变淡
+            const scale = Math.max(0.74, 1 - dy / 760);
+            const bgOpacity = Math.max(0.18, 1 - dy / 420);
+            els.lightboxMediaWrap.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+            els.lightboxBackdrop.style.opacity = bgOpacity.toFixed(3);
+          } else {
+            // 轻微上推柔和阻尼
+            els.lightboxMediaWrap.style.transform = `translate3d(0, ${(dy * 0.2).toFixed(1)}px, 0) scale(1)`;
+          }
+        }
+      });
+
+      function finishLightboxGesture(e) {
+        if (!lbGesture.active || e.pointerId !== lbGesture.pointerId) return;
+        lbGesture.active = false;
+
+        if (els.lightboxViewport.releasePointerCapture) {
+          try { els.lightboxViewport.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        const elapsed = Math.max(1, performance.now() - lbGesture.startTime);
+
+        // 未产生滑动：轻点图片或黑色背景任意区域 → 平滑缩小关闭灯箱
+        if (!lbGesture.axis) {
+          closeLightbox(false);
+          return;
+        }
+
+        // 水平滑动：切换上下张，绝不误触关闭
+        if (lbGesture.axis === 'x') {
+          const threshold = 48;
+          const velocityX = Math.abs(lbGesture.dx) / elapsed;
+          const trigger = Math.abs(lbGesture.dx) > threshold || (Math.abs(lbGesture.dx) > 24 && velocityX > 0.35);
+
+          els.lightboxBackdrop.classList.remove('no-transition');
+          els.lightboxMediaWrap.classList.remove('no-transition');
+          els.lightboxMediaWrap.style.transform = 'translate3d(0, 0, 0) scale(1)';
+
+          if (trigger) {
+            if (lbGesture.dx < 0) {
+              stepLightboxPhoto(1);
+            } else if (lbGesture.dx > 0) {
+              stepLightboxPhoto(-1);
+            }
+          }
+          return;
+        }
+
+        // 垂直下拉：超过阈值平滑缩小关闭，否则平滑归位（零回弹）
+        if (lbGesture.axis === 'y') {
+          const velocityY = lbGesture.dy / elapsed;
+          const shouldClose = lbGesture.dy > 85 || (lbGesture.dy > 42 && velocityY > 0.4);
+          if (shouldClose) {
+            closeLightbox(true);
+          } else {
+            resetLightboxTransforms(true);
+          }
+        }
+      }
+
+      els.lightboxViewport.addEventListener('pointerup', finishLightboxGesture);
+      els.lightboxViewport.addEventListener('pointercancel', finishLightboxGesture);
+
+      /* -----------------------------------------------------------------------
+         6. 键盘快捷键支持（桌面端体验加分，不增加任何界面杂元素）
+         ----------------------------------------------------------------------- */
+      window.addEventListener('keydown', (e) => {
+        if (state.lightboxOpen) {
+          if (e.key === 'Escape') {
+            closeLightbox(false);
+          } else if (e.key === 'ArrowRight') {
+            stepLightboxPhoto(1);
+          } else if (e.key === 'ArrowLeft') {
+            stepLightboxPhoto(-1);
+          }
+        } else if (state.overlayOpen) {
+          if (e.key === 'Escape') {
+            closeAlbumOverlay();
+          } else if (e.key === 'ArrowRight') {
+            selectPhoto(state.currentPhotoIndex + 1, true);
+          } else if (e.key === 'ArrowLeft') {
+            selectPhoto(state.currentPhotoIndex - 1, true);
+          }
+        }
+      });
+
+      // 启动渲染与初始顶栏对齐
+      renderStaticContent();
+      updateTopBarFrost();
+      updateBackToTopVisibility();
+      updateTabIndicator(true);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => updateTabIndicator(true));
+      }
+    })();
+  </script>
+</body>
+</html>
