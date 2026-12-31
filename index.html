@@ -846,39 +846,63 @@
     }
 
     .guide-footer {
-      margin-top: 34px;
+      margin-top: 36px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
     }
 
-    .contact-copy-trigger {
-      margin: 0;
-      padding: 4px 6px;
-      border: none;
-      background: transparent;
-      font-family: inherit;
-      font-size: 12px;
-      line-height: 1.6;
-      letter-spacing: 0.08em;
+    .contact-caption {
+      font-size: 11px;
+      letter-spacing: 0.14em;
       color: var(--text-muted);
-      cursor: pointer;
-      transition: color 280ms var(--ease-out-smooth);
+      margin-bottom: 10px;
+      user-select: none;
     }
 
-    .contact-copy-trigger:hover,
+    /* 深墨黑主按钮：整页唯一的高对比视觉焦点 */
+    .contact-copy-trigger {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 18px;
+      border: 1px solid #181818;
+      border-radius: 3px;
+      background-color: #181818;
+      color: #F5F4F0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition:
+        opacity 240ms var(--ease-out-smooth),
+        transform 240ms var(--ease-out-smooth);
+    }
+
+    .contact-copy-trigger:hover {
+      opacity: 0.9;
+      color: #F5F4F0;
+    }
+
     .contact-copy-trigger:active {
-      color: var(--text-ink);
+      opacity: 0.82;
+      transform: scale(0.99);
+      color: #F5F4F0;
     }
 
     .copy-feedback {
-      margin-top: 4px;
+      margin-top: 8px;
       height: 16px;
       font-size: 11px;
       line-height: 16px;
       letter-spacing: 0.1em;
-      color: #9A968F;
+      color: var(--text-ink);
       opacity: 0;
       pointer-events: none;
       user-select: none;
@@ -886,6 +910,62 @@
     }
 
     .copy-feedback.is-visible {
+      opacity: 1;
+    }
+
+    /* 页面落款：极淡字色 + 细分隔线，退居视觉最底层 */
+    .site-credit {
+      margin-top: 44px;
+      padding-top: 18px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .site-credit::before {
+      content: "";
+      width: 20px;
+      height: 1px;
+      background-color: #E4E1DA;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .site-credit-trigger {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 10px;
+      line-height: 1.6;
+      letter-spacing: 0.06em;
+      color: #B5B1AA;
+      cursor: pointer;
+      padding: 2px 6px;
+      transition: color 280ms var(--ease-out-smooth);
+    }
+
+    .site-credit-trigger:hover,
+    .site-credit-trigger:active {
+      color: #76736E;
+    }
+
+    .site-credit-feedback {
+      margin-top: 3px;
+      height: 14px;
+      font-size: 10px;
+      line-height: 14px;
+      letter-spacing: 0.08em;
+      color: #A5A19A;
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 340ms var(--ease-out-smooth);
+    }
+
+    .site-credit-feedback.is-visible {
       opacity: 1;
     }
 
@@ -982,10 +1062,15 @@
           <!-- 4 条极简互斥手风琴折叠细则 -->
           <div id="accordionList" class="accordion-list"></div>
 
-          <!-- 底部联系方式与隐形轻点复制 -->
+          <!-- 底部主按钮（唯一视觉焦点）与页面落款 -->
           <footer class="guide-footer">
+            <span class="contact-caption">约拍咨询 · 轻点复制</span>
             <button type="button" id="contactCopyBtn" class="contact-copy-trigger"></button>
             <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+            <div class="site-credit">
+              <button type="button" id="creditCopyBtn" class="site-credit-trigger">页面由 座右铭 定制 · 同款咨询 15546267896</button>
+              <span id="creditCopyFeedback" class="site-credit-feedback" aria-live="polite">已复制联系方式</span>
+            </div>
           </footer>
         </div>
       </section>
@@ -3478,6 +3563,7 @@
         lightboxOpen: false,
         lastOverlayCloseTime: 0,
         copyTimer: null,
+        creditCopyTimer: null,
       };
 
       // DOM 引用
@@ -3496,6 +3582,8 @@
         noticeBox: document.getElementById('noticeBox'),
         accordionList: document.getElementById('accordionList'),
         contactCopyBtn: document.getElementById('contactCopyBtn'),
+        creditCopyBtn: document.getElementById('creditCopyBtn'),
+        creditCopyFeedback: document.getElementById('creditCopyFeedback'),
         copyFeedback: document.getElementById('copyFeedback'),
         albumOverlay: document.getElementById('albumOverlay'),
         stageArea: document.getElementById('stageArea'),
@@ -3722,7 +3810,7 @@
         els.rateGrid.appendChild(rateFrag);
 
         els.noticeBox.textContent = guide.notice;
-        els.contactCopyBtn.textContent = guide.contact.label;
+        els.contactCopyBtn.innerHTML = `<span>${guide.contact.label}</span><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="opacity:0.78;flex-shrink:0;"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M10.5 5.5V3.7C10.5 3.04 9.96 2.5 9.3 2.5H3.7C3.04 2.5 2.5 3.04 2.5 3.7V9.3C2.5 9.96 3.04 10.5 3.7 10.5H5.5" stroke="currentColor" stroke-width="1.2"/></svg>`;
         els.copyFeedback.textContent = guide.contact.copiedText;
 
         els.contactCopyBtn.addEventListener('click', () => {
@@ -3734,6 +3822,19 @@
           state.copyTimer = window.setTimeout(() => {
             els.copyFeedback.classList.remove('is-visible');
             state.copyTimer = null;
+          }, 1500);
+        });
+
+        // 页面落款：静默复制定制方联系方式（此函数仅执行一次，使用独立定时器避免与摄影师按钮冲突）
+        els.creditCopyBtn.addEventListener('click', () => {
+          copyTextSilently('15546267896');
+          els.creditCopyFeedback.classList.add('is-visible');
+          if (state.creditCopyTimer) {
+            window.clearTimeout(state.creditCopyTimer);
+          }
+          state.creditCopyTimer = window.setTimeout(() => {
+            els.creditCopyFeedback.classList.remove('is-visible');
+            state.creditCopyTimer = null;
           }, 1500);
         });
 
