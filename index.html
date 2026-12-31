@@ -354,6 +354,62 @@
       cursor: grabbing;
     }
 
+    /* 暖纸流光：图片未就绪时的斜向柔光底色扫过 */
+    @keyframes paperShimmer {
+      0% {
+        background-position: 0% 50%;
+      }
+      100% {
+        background-position: 200% 50%;
+      }
+    }
+
+    /* 极细圆环：1px 浅灰底轨 + 深炭黑半透明弧线平滑旋转 */
+    @keyframes loaderRingSpin {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(360deg);
+      }
+    }
+
+    .stage-frame.is-loading::before,
+    .lightbox-viewport.is-loading::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-image: linear-gradient(
+        115deg,
+        #E7E4DC 0%,
+        #F1EFE9 40%,
+        #E7E4DC 72%,
+        #F1EFE9 100%
+      );
+      background-size: 220% 220%;
+      background-position: 0% 50%;
+      animation: paperShimmer 1.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .stage-frame.is-loading::after,
+    .lightbox-viewport.is-loading::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(24, 24, 24, 0.08);
+      border-top-color: rgba(24, 24, 24, 0.42);
+      transform: translate(-50%, -50%);
+      animation: loaderRingSpin 860ms linear infinite;
+      pointer-events: none;
+      z-index: 3;
+    }
+
     .stage-img {
       position: absolute;
       inset: 0;
@@ -364,12 +420,16 @@
       user-select: none;
       -webkit-user-drag: none;
       opacity: 0;
-      transition: opacity 400ms var(--ease-out-smooth);
-      will-change: opacity;
+      filter: blur(5px);
+      transition:
+        opacity 380ms var(--ease-out-smooth),
+        filter 380ms var(--ease-out-smooth);
+      will-change: opacity, filter;
     }
 
     .stage-img.is-current {
       opacity: 1;
+      filter: blur(0);
       z-index: 2;
     }
 
@@ -539,37 +599,6 @@
       transition: none;
     }
 
-    .lightbox-close-btn {
-      position: fixed;
-      top: max(14px, calc(10px + env(safe-area-inset-top)));
-      right: 14px;
-      z-index: 10;
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      border-radius: 9999px;
-      border: 1px solid rgba(24, 24, 24, 0.1);
-      background-color: rgba(245, 244, 240, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #181818;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      opacity: 0;
-      transition:
-        opacity 280ms var(--ease-out-smooth),
-        background-color 240ms var(--ease-out-smooth);
-    }
-
-    .lightbox.is-open .lightbox-close-btn {
-      opacity: 1;
-    }
-
-    .lightbox-close-btn:active {
-      background-color: rgba(245, 244, 240, 0.92);
-    }
 
     .lightbox-viewport {
       position: relative;
@@ -619,7 +648,16 @@
       user-select: none;
       -webkit-user-drag: none;
       pointer-events: none;
-      transition: opacity 240ms var(--ease-out-smooth);
+      opacity: 1;
+      filter: blur(0);
+      transition:
+        opacity 380ms var(--ease-out-smooth),
+        filter 380ms var(--ease-out-smooth);
+    }
+
+    .lightbox-viewport.is-loading .lightbox-img {
+      opacity: 0;
+      filter: blur(5px);
     }
 
     /* ============================================================
@@ -1026,21 +1064,7 @@
     aria-label="全屏照片预览"
   >
     <div id="lightboxBackdrop" class="lightbox-backdrop"></div>
-    <button
-      type="button"
-      id="lightboxCloseBtn"
-      class="lightbox-close-btn"
-      aria-label="关闭全屏预览"
-    >
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path
-          d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
-          stroke="#181818"
-          stroke-width="1.35"
-          stroke-linecap="round"
-        />
-      </svg>
-    </button>
+
     <div id="lightboxViewport" class="lightbox-viewport">
       <div id="lightboxMediaWrap" class="lightbox-media-wrap">
         <img id="lightboxImg" class="lightbox-img" src="" alt="" draggable="false" />
@@ -3483,7 +3507,7 @@
         fanDeck: document.getElementById('fanDeck'),
         lightbox: document.getElementById('lightbox'),
         lightboxBackdrop: document.getElementById('lightboxBackdrop'),
-        lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
+
         lightboxViewport: document.getElementById('lightboxViewport'),
         lightboxMediaWrap: document.getElementById('lightboxMediaWrap'),
         lightboxImg: document.getElementById('lightboxImg'),
@@ -3890,11 +3914,13 @@
         return SITE_CONFIG.albums[state.currentAlbumIndex] || null;
       }
 
-      function preloadAlbumPhotos(album) {
-        if (!album) return;
-        album.photos.forEach((src) => {
+      function preloadAlbumPhotos(album, currentIndex) {
+        if (!album || !album.photos) return;
+        // 只预加载当前照片前后各 1 张，避免十多张大图并发抢占手机带宽拖慢主图
+        [currentIndex - 1, currentIndex + 1].forEach((i) => {
+          if (i < 0 || i >= album.photos.length) return;
           const loader = new Image();
-          loader.src = encodeAssetUrl(src);
+          loader.src = encodeAssetUrl(album.photos[i]);
         });
       }
 
@@ -4097,6 +4123,7 @@
         if (immediate) {
           outgoing.classList.remove('is-current', 'is-fading-out');
           incoming.classList.remove('is-fading-out', 'is-current');
+          els.stageFrame.classList.add('is-loading');
           incoming.src = resolvedSrc;
           incoming.alt = altText;
 
@@ -4104,6 +4131,7 @@
             if (token !== state.stageLoadToken) return;
             syncStageAspectRatio(incoming);
             incoming.classList.add('is-current');
+            els.stageFrame.classList.remove('is-loading');
             state.activeStageLayer = state.activeStageLayer === 'A' ? 'B' : 'A';
           };
 
@@ -4123,6 +4151,7 @@
         }
 
         incoming.classList.remove('is-fading-out', 'is-current');
+        els.stageFrame.classList.add('is-loading');
         incoming.src = resolvedSrc;
         incoming.alt = altText;
 
@@ -4132,6 +4161,7 @@
           outgoing.classList.remove('is-current');
           outgoing.classList.add('is-fading-out');
           incoming.classList.add('is-current');
+          els.stageFrame.classList.remove('is-loading');
           state.activeStageLayer = state.activeStageLayer === 'A' ? 'B' : 'A';
         };
 
@@ -4159,6 +4189,7 @@
         const src = album.photos[clamped];
         updateStageImage(src, `${album.title} ${clamped + 1}`, !animate);
         syncFanActiveState(clamped);
+        preloadAlbumPhotos(album, clamped);
       }
 
       function openAlbumOverlay(albumIndex) {
@@ -4185,7 +4216,7 @@
         updateBackToTopVisibility();
 
         renderFanCards(album, 0);
-        preloadAlbumPhotos(album);
+        preloadAlbumPhotos(album, 0);
       }
 
       function closeAlbumOverlay() {
@@ -4519,34 +4550,36 @@
         els.lightboxMediaWrap.style.opacity = '';
       }
 
-      function renderLightboxPhoto(animateFade) {
+      function renderLightboxPhoto() {
         const album = getCurrentAlbum();
         if (!album) return;
+        const img = els.lightboxImg;
+        const viewport = els.lightboxViewport;
         const src = encodeAssetUrl(album.photos[state.currentPhotoIndex]);
         const alt = `${album.title} ${state.currentPhotoIndex + 1}`;
 
-        if (!animateFade) {
-          els.lightboxImg.style.opacity = '1';
-          els.lightboxImg.src = src;
-          els.lightboxImg.alt = alt;
-          return;
-        }
+        viewport.classList.add('is-loading');
+        img.style.opacity = '';
 
-        els.lightboxImg.style.opacity = '0.25';
-        els.lightboxImg.src = src;
-        els.lightboxImg.alt = alt;
-        const restore = () => {
+        const reveal = () => {
+          img.onload = null;
+          img.onerror = null;
+          // 先让流光态真实绘制一帧，再移除，确保柔焦显影过渡不被跳帧吞掉
           requestAnimationFrame(() => {
-            els.lightboxImg.style.opacity = '1';
+            requestAnimationFrame(() => {
+              viewport.classList.remove('is-loading');
+            });
           });
         };
-        if (els.lightboxImg.complete) {
-          restore();
+
+        img.src = src;
+        img.alt = alt;
+
+        if (img.complete && img.naturalWidth > 0) {
+          reveal();
         } else {
-          els.lightboxImg.onload = () => {
-            els.lightboxImg.onload = null;
-            restore();
-          };
+          img.onload = reveal;
+          img.onerror = reveal;
         }
       }
 
@@ -4625,19 +4658,10 @@
         // 同步背后扇形视图与主图
         updateStageImage(album.photos[nextIdx], `${album.title} ${nextIdx + 1}`, true);
         syncFanActiveState(nextIdx);
+        preloadAlbumPhotos(album, nextIdx);
         return true;
       }
 
-      // 右上角极简关闭按钮（放大或原尺寸下随时可点）
-      ['touchstart', 'pointerdown'].forEach((evtName) => {
-        els.lightboxCloseBtn.addEventListener(evtName, (e) => {
-          e.stopPropagation();
-        });
-      });
-      els.lightboxCloseBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        closeLightbox(false);
-      });
 
       // 移动端原生触摸手势（双指缩放 1x~4x + 放大后单指边界拖动 + 双击 1x/2.5x + 1x 时滑切/下拉/点空白关闭）
       const lbTouch = {
