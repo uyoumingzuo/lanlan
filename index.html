@@ -664,7 +664,7 @@
        约拍须知：设备说明 + 2x2 细线价目表 + 提示框 + 互斥手风琴
        ============================================================ */
     .guide-wrap {
-      padding: 20px 18px 36px;
+      padding: 20px 18px calc(104px + env(safe-area-inset-bottom));
     }
 
     .equipment-info {
@@ -845,6 +845,7 @@
       opacity: 1;
     }
 
+    /* 落款所在：保持自然流，位于整页最末尾 */
     .guide-footer {
       margin-top: 12px;
       display: flex;
@@ -853,9 +854,39 @@
       text-align: center;
     }
 
-    /* 深墨黑主按钮：整页唯一的高对比视觉焦点 */
+    /* 咨询按钮浮动坞：常驻视口底部，无需下滑即可看到，浅色渐变底不抢画面 */
+    .contact-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
+      background-image: linear-gradient(
+        to top,
+        rgba(245, 244, 240, 0.97) 45%,
+        rgba(245, 244, 240, 0)
+      );
+      pointer-events: none;
+    }
+
+    .contact-dock > * {
+      pointer-events: auto;
+    }
+
+    .contact-dock .copy-feedback {
+      order: -1;
+      margin: 0 0 6px;
+      color: var(--text-muted);
+    }
+
+    /* 深墨黑主按钮：整页唯一的高对比视觉焦点，宽度克制不压迫画面 */
     .contact-copy-trigger {
       width: 100%;
+      max-width: 420px;
       min-height: 46px;
       padding: 12px 18px;
       border: 1px solid #181818;
@@ -1054,10 +1085,12 @@
           <!-- 4 条极简互斥手风琴折叠细则 -->
           <div id="accordionList" class="accordion-list"></div>
 
-          <!-- 底部主按钮（唯一视觉焦点）与页面落款 -->
+          <!-- 底部：常驻视口底部的咨询按钮 + 页面最末尾的落款 -->
           <footer class="guide-footer">
-            <button type="button" id="contactCopyBtn" class="contact-copy-trigger"></button>
-            <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+            <div class="contact-dock">
+              <button type="button" id="contactCopyBtn" class="contact-copy-trigger"></button>
+              <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+            </div>
             <div class="site-credit">
               <button type="button" id="creditCopyBtn" class="site-credit-trigger">页面由 座右铭 定制 · 同款咨询 15546267896</button>
               <span id="creditCopyFeedback" class="site-credit-feedback" aria-live="polite">已复制联系方式</span>
