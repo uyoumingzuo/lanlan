@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>蓝蓝小金鱼</title>
 
   <!-- Google Fonts: 中文衬线 Noto Serif SC + 西文/数字衬线 Cormorant Garamond -->
@@ -502,7 +502,7 @@
     }
 
     /* ============================================================
-       纯黑全屏灯箱（无关闭按钮，点任意处或下拉缩小关闭，左右滑切）
+       画廊氛围底色全屏灯箱（支持双指缩放、单指拖动、双击放大、左右滑切与下拉关闭）
        ============================================================ */
     .lightbox {
       position: fixed;
@@ -523,9 +523,11 @@
     .lightbox-backdrop {
       position: absolute;
       inset: 0;
-      background-color: #000000;
+      background-color: #F5F4F0;
       opacity: 0;
-      transition: opacity 320ms var(--ease-out-smooth);
+      transition:
+        opacity 320ms var(--ease-out-smooth),
+        background-color 320ms var(--ease-out-smooth);
       will-change: opacity;
     }
 
@@ -535,6 +537,38 @@
 
     .lightbox-backdrop.no-transition {
       transition: none;
+    }
+
+    .lightbox-close-btn {
+      position: fixed;
+      top: max(14px, calc(10px + env(safe-area-inset-top)));
+      right: 14px;
+      z-index: 10;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9999px;
+      border: 1px solid rgba(24, 24, 24, 0.1);
+      background-color: rgba(245, 244, 240, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #181818;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition:
+        opacity 280ms var(--ease-out-smooth),
+        background-color 240ms var(--ease-out-smooth);
+    }
+
+    .lightbox.is-open .lightbox-close-btn {
+      opacity: 1;
+    }
+
+    .lightbox-close-btn:active {
+      background-color: rgba(245, 244, 240, 0.92);
     }
 
     .lightbox-viewport {
@@ -547,6 +581,7 @@
       justify-content: center;
       padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
       cursor: pointer;
+      touch-action: none;
     }
 
     .lightbox-media-wrap {
@@ -557,10 +592,12 @@
       justify-content: center;
       opacity: 0;
       transform: translate3d(0, 0, 0) scale(0.92);
+      transform-origin: center center;
       transition:
         transform 340ms var(--ease-out-smooth),
         opacity 320ms var(--ease-out-smooth);
       will-change: transform, opacity;
+      touch-action: none;
     }
 
     .lightbox.is-open .lightbox-media-wrap {
@@ -978,7 +1015,7 @@
   </div>
 
   <!-- ============================================================
-       纯黑全屏灯箱（无关闭按钮：点任意处关闭 / 左右滑切 / 下拉关闭）
+       画廊氛围底色全屏灯箱（双指缩放 / 单指拖动 / 双击放大 / 左右滑切 / 下拉关闭）
        ============================================================ -->
   <div
     id="lightbox"
@@ -989,6 +1026,21 @@
     aria-label="全屏照片预览"
   >
     <div id="lightboxBackdrop" class="lightbox-backdrop"></div>
+    <button
+      type="button"
+      id="lightboxCloseBtn"
+      class="lightbox-close-btn"
+      aria-label="关闭全屏预览"
+    >
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
+          stroke="#181818"
+          stroke-width="1.35"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
     <div id="lightboxViewport" class="lightbox-viewport">
       <div id="lightboxMediaWrap" class="lightbox-media-wrap">
         <img id="lightboxImg" class="lightbox-img" src="" alt="" draggable="false" />
@@ -3431,6 +3483,7 @@
         fanDeck: document.getElementById('fanDeck'),
         lightbox: document.getElementById('lightbox'),
         lightboxBackdrop: document.getElementById('lightboxBackdrop'),
+        lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
         lightboxViewport: document.getElementById('lightboxViewport'),
         lightboxMediaWrap: document.getElementById('lightboxMediaWrap'),
         lightboxImg: document.getElementById('lightboxImg'),
@@ -4369,9 +4422,96 @@
       els.stageFrame.addEventListener('pointercancel', finishStageDrag);
 
       /* -----------------------------------------------------------------------
-         5. 纯黑全屏灯箱：无关闭按钮 / 点任意处关闭 / 左右滑切 / 下拉缩小关闭
+         5. 画廊氛围底色全屏灯箱：双指缩放 / 单指拖动 / 双击放大 / 左右滑切 / 下拉关闭
          ----------------------------------------------------------------------- */
+      // 锁死 iOS Safari / 移动端全局双指缩放与误触整页放大
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+        document.addEventListener(
+          evtName,
+          (e) => {
+            if (e.cancelable) e.preventDefault();
+          },
+          { passive: false }
+        );
+      });
+
+      document.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length > 1 && !state.lightboxOpen && e.cancelable) {
+            e.preventDefault();
+          }
+        },
+        { passive: false }
+      );
+
+      // 灯箱缩放与平移状态
+      const lbZoom = {
+        scale: 1,
+        x: 0,
+        y: 0,
+        minScale: 1,
+        maxScale: 4,
+        doubleTapScale: 2.5,
+      };
+
+      let lbSingleTapTimer = null;
+
+      function clearSingleTapTimer() {
+        if (lbSingleTapTimer) {
+          window.clearTimeout(lbSingleTapTimer);
+          lbSingleTapTimer = null;
+        }
+      }
+
+      function clampLightboxPan(x, y, scale) {
+        if (scale <= 1.001) return { x: 0, y: 0 };
+        const viewW = els.lightboxViewport.clientWidth || window.innerWidth;
+        const viewH = els.lightboxViewport.clientHeight || window.innerHeight;
+        const baseW = els.lightboxImg.offsetWidth || viewW;
+        const baseH = els.lightboxImg.offsetHeight || viewH;
+        const maxX = Math.max(0, (baseW * scale - viewW) / 2);
+        const maxY = Math.max(0, (baseH * scale - viewH) / 2);
+        return {
+          x: Math.max(-maxX, Math.min(maxX, x)),
+          y: Math.max(-maxY, Math.min(maxY, y)),
+        };
+      }
+
+      function applyLightboxTransform(animate) {
+        els.lightboxMediaWrap.classList.toggle('no-transition', !animate);
+        els.lightboxMediaWrap.style.transform = `translate3d(${lbZoom.x.toFixed(1)}px, ${lbZoom.y.toFixed(1)}px, 0) scale(${lbZoom.scale.toFixed(4)})`;
+      }
+
+      function resetLightboxZoom(animate) {
+        lbZoom.scale = 1;
+        lbZoom.x = 0;
+        lbZoom.y = 0;
+        applyLightboxTransform(animate);
+      }
+
+      function toggleDoubleTapZoom(clientX, clientY) {
+        if (lbZoom.scale > 1.05) {
+          resetLightboxZoom(true);
+          return;
+        }
+        const rect = els.lightboxViewport.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const targetScale = lbZoom.doubleTapScale;
+        const rawX = (cx - clientX) * (targetScale - 1);
+        const rawY = (cy - clientY) * (targetScale - 1);
+        const clamped = clampLightboxPan(rawX, rawY, targetScale);
+        lbZoom.scale = targetScale;
+        lbZoom.x = clamped.x;
+        lbZoom.y = clamped.y;
+        applyLightboxTransform(true);
+      }
+
       function resetLightboxTransforms(animate) {
+        lbZoom.scale = 1;
+        lbZoom.x = 0;
+        lbZoom.y = 0;
         els.lightboxBackdrop.classList.toggle('no-transition', !animate);
         els.lightboxMediaWrap.classList.toggle('no-transition', !animate);
         els.lightboxBackdrop.style.opacity = '';
@@ -4413,7 +4553,12 @@
       function openLightbox() {
         if (!state.overlayOpen || state.lightboxOpen) return;
         state.lightboxOpen = true;
+        clearSingleTapTimer();
         updateBackToTopVisibility();
+
+        // 动态匹配当前相册的同款画廊氛围底色，彻底去掉黑边
+        const album = getCurrentAlbum();
+        els.lightboxBackdrop.style.backgroundColor = (album && album.ambientTint) || '#F5F4F0';
 
         resetLightboxTransforms(false);
         renderLightboxPhoto(false);
@@ -4427,9 +4572,14 @@
       function closeLightbox(fromPullDown) {
         if (!state.lightboxOpen) return;
         state.lightboxOpen = false;
+        clearSingleTapTimer();
         updateBackToTopVisibility();
 
-        // 退出时确保与扇形视图同步（切换过程已同步，此处再次兜底保证一致）
+        // 退出时重置缩放位移并确保与扇形视图同步
+        lbZoom.scale = 1;
+        lbZoom.x = 0;
+        lbZoom.y = 0;
+
         const album = getCurrentAlbum();
         if (album) {
           updateStageImage(
@@ -4470,6 +4620,7 @@
         if (nextIdx < 0 || nextIdx >= album.photos.length) return false;
 
         state.currentPhotoIndex = nextIdx;
+        resetLightboxZoom(false);
         renderLightboxPhoto(true);
         // 同步背后扇形视图与主图
         updateStageImage(album.photos[nextIdx], `${album.title} ${nextIdx + 1}`, true);
@@ -4477,30 +4628,345 @@
         return true;
       }
 
-      // 灯箱手势状态（触摸 + 鼠标统一支持）
-      const lbGesture = {
-        active: false,
-        pointerId: null,
+      // 右上角极简关闭按钮（放大或原尺寸下随时可点）
+      ['touchstart', 'pointerdown'].forEach((evtName) => {
+        els.lightboxCloseBtn.addEventListener(evtName, (e) => {
+          e.stopPropagation();
+        });
+      });
+      els.lightboxCloseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeLightbox(false);
+      });
+
+      // 移动端原生触摸手势（双指缩放 1x~4x + 放大后单指边界拖动 + 双击 1x/2.5x + 1x 时滑切/下拉/点空白关闭）
+      const lbTouch = {
+        mode: 'none', // 'none' | 'single' | 'pan' | 'pinch'
         startX: 0,
         startY: 0,
         startTime: 0,
         dx: 0,
         dy: 0,
         axis: null, // null | 'x' | 'y'
+        moved: false,
+        panStartX: 0,
+        panStartY: 0,
+        pinchDist0: 0,
+        pinchMidX0: 0,
+        pinchMidY0: 0,
+        pinchScale0: 1,
+        pinchX0: 0,
+        pinchY0: 0,
+        lastTapTime: 0,
+        lastTapX: 0,
+        lastTapY: 0,
+      };
+
+      function getTouchDistance(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      function getTouchMidpoint(t1, t2) {
+        return {
+          x: (t1.clientX + t2.clientX) / 2,
+          y: (t1.clientY + t2.clientY) / 2,
+        };
+      }
+
+      els.lightboxViewport.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!state.lightboxOpen) return;
+          if (e.cancelable) e.preventDefault();
+          clearSingleTapTimer();
+
+          els.lightboxBackdrop.classList.add('no-transition');
+          els.lightboxMediaWrap.classList.add('no-transition');
+
+          if (e.touches.length >= 2) {
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            const mid = getTouchMidpoint(t1, t2);
+            lbTouch.mode = 'pinch';
+            lbTouch.moved = true;
+            lbTouch.pinchDist0 = Math.max(10, getTouchDistance(t1, t2));
+            lbTouch.pinchMidX0 = mid.x;
+            lbTouch.pinchMidY0 = mid.y;
+            lbTouch.pinchScale0 = lbZoom.scale;
+            lbTouch.pinchX0 = lbZoom.x;
+            lbTouch.pinchY0 = lbZoom.y;
+            return;
+          }
+
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            lbTouch.startX = t.clientX;
+            lbTouch.startY = t.clientY;
+            lbTouch.startTime = performance.now();
+            lbTouch.dx = 0;
+            lbTouch.dy = 0;
+            lbTouch.axis = null;
+            lbTouch.moved = false;
+
+            if (lbZoom.scale > 1.02) {
+              lbTouch.mode = 'pan';
+              lbTouch.panStartX = lbZoom.x;
+              lbTouch.panStartY = lbZoom.y;
+            } else {
+              lbTouch.mode = 'single';
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      els.lightboxViewport.addEventListener(
+        'touchmove',
+        (e) => {
+          if (!state.lightboxOpen) return;
+          if (e.cancelable) e.preventDefault();
+
+          if (e.touches.length >= 2) {
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            const mid = getTouchMidpoint(t1, t2);
+            if (lbTouch.mode !== 'pinch') {
+              lbTouch.mode = 'pinch';
+              lbTouch.moved = true;
+              lbTouch.pinchDist0 = Math.max(10, getTouchDistance(t1, t2));
+              lbTouch.pinchMidX0 = mid.x;
+              lbTouch.pinchMidY0 = mid.y;
+              lbTouch.pinchScale0 = lbZoom.scale;
+              lbTouch.pinchX0 = lbZoom.x;
+              lbTouch.pinchY0 = lbZoom.y;
+              return;
+            }
+
+            const dist = Math.max(10, getTouchDistance(t1, t2));
+            const rawScale = lbTouch.pinchScale0 * (dist / lbTouch.pinchDist0);
+            const nextScale = Math.max(0.85, Math.min(lbZoom.maxScale * 1.12, rawScale));
+
+            const rect = els.lightboxViewport.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const mx0 = lbTouch.pinchMidX0 - cx;
+            const my0 = lbTouch.pinchMidY0 - cy;
+            const mx = mid.x - cx;
+            const my = mid.y - cy;
+
+            const ratio = nextScale / lbTouch.pinchScale0;
+            const nextX = mx - (mx0 - lbTouch.pinchX0) * ratio;
+            const nextY = my - (my0 - lbTouch.pinchY0) * ratio;
+
+            lbZoom.scale = nextScale;
+            if (nextScale <= 1) {
+              lbZoom.x = nextX * 0.25;
+              lbZoom.y = nextY * 0.25;
+            } else {
+              const clamped = clampLightboxPan(nextX, nextY, nextScale);
+              lbZoom.x = clamped.x;
+              lbZoom.y = clamped.y;
+            }
+            applyLightboxTransform(false);
+            return;
+          }
+
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - lbTouch.startX;
+          const dy = t.clientY - lbTouch.startY;
+          lbTouch.dx = dx;
+          lbTouch.dy = dy;
+
+          if (Math.hypot(dx, dy) > 8) {
+            lbTouch.moved = true;
+          }
+
+          if (lbTouch.mode === 'pan') {
+            const clamped = clampLightboxPan(lbTouch.panStartX + dx, lbTouch.panStartY + dy, lbZoom.scale);
+            lbZoom.x = clamped.x;
+            lbZoom.y = clamped.y;
+            applyLightboxTransform(false);
+            return;
+          }
+
+          if (lbTouch.mode === 'single') {
+            const album = getCurrentAlbum();
+            if (!album) return;
+
+            if (!lbTouch.axis && Math.hypot(dx, dy) > 8) {
+              lbTouch.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+            }
+
+            if (lbTouch.axis === 'x') {
+              const atStart = state.currentPhotoIndex === 0 && dx > 0;
+              const atEnd = state.currentPhotoIndex === album.photos.length - 1 && dx < 0;
+              const offsetX = (atStart || atEnd) ? dx * 0.25 : dx;
+              els.lightboxMediaWrap.style.transform = `translate3d(${offsetX.toFixed(1)}px, 0, 0) scale(1)`;
+            } else if (lbTouch.axis === 'y') {
+              if (dy > 0) {
+                const scale = Math.max(0.74, 1 - dy / 760);
+                const bgOpacity = Math.max(0.18, 1 - dy / 420);
+                els.lightboxMediaWrap.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+                els.lightboxBackdrop.style.opacity = bgOpacity.toFixed(3);
+              } else {
+                els.lightboxMediaWrap.style.transform = `translate3d(0, ${(dy * 0.2).toFixed(1)}px, 0) scale(1)`;
+              }
+            }
+          }
+        },
+        { passive: false }
+      );
+
+      function finishLightboxTouch(e) {
+        if (!state.lightboxOpen) return;
+
+        // 双指松开其中一根：若仍处于放大态则无缝衔接单指拖动，避免画面跳动
+        if (lbTouch.mode === 'pinch') {
+          if (e.touches.length === 1) {
+            const remain = e.touches[0];
+            if (lbZoom.scale < 1.02) {
+              resetLightboxZoom(true);
+              lbTouch.mode = 'none';
+            } else {
+              lbZoom.scale = Math.min(lbZoom.maxScale, lbZoom.scale);
+              const clamped = clampLightboxPan(lbZoom.x, lbZoom.y, lbZoom.scale);
+              lbZoom.x = clamped.x;
+              lbZoom.y = clamped.y;
+              applyLightboxTransform(false);
+              lbTouch.mode = 'pan';
+              lbTouch.startX = remain.clientX;
+              lbTouch.startY = remain.clientY;
+              lbTouch.panStartX = lbZoom.x;
+              lbTouch.panStartY = lbZoom.y;
+              lbTouch.moved = true;
+            }
+            return;
+          }
+
+          // 双指全部松开：小于 1 倍回弹居中，大于 4 倍限制在 4 倍并修正边界
+          lbTouch.mode = 'none';
+          if (lbZoom.scale < 1.02) {
+            resetLightboxZoom(true);
+          } else {
+            lbZoom.scale = Math.min(lbZoom.maxScale, lbZoom.scale);
+            const clamped = clampLightboxPan(lbZoom.x, lbZoom.y, lbZoom.scale);
+            lbZoom.x = clamped.x;
+            lbZoom.y = clamped.y;
+            applyLightboxTransform(true);
+          }
+          return;
+        }
+
+        if (e.touches.length > 0) return;
+
+        const prevMode = lbTouch.mode;
+        lbTouch.mode = 'none';
+        const elapsed = Math.max(1, performance.now() - lbTouch.startTime);
+
+        // 轻点判定（区分单击与双击）
+        if (!lbTouch.moved && !lbTouch.axis && (prevMode === 'single' || prevMode === 'pan')) {
+          const now = performance.now();
+          const isDoubleTap =
+            now - lbTouch.lastTapTime < 260 &&
+            Math.hypot(lbTouch.startX - lbTouch.lastTapX, lbTouch.startY - lbTouch.lastTapY) < 40;
+
+          if (isDoubleTap) {
+            clearSingleTapTimer();
+            lbTouch.lastTapTime = 0;
+            toggleDoubleTapZoom(lbTouch.startX, lbTouch.startY);
+            return;
+          }
+
+          lbTouch.lastTapTime = now;
+          lbTouch.lastTapX = lbTouch.startX;
+          lbTouch.lastTapY = lbTouch.startY;
+
+          // 未放大（1 倍）时，单击空白/画面平滑关闭；放大状态下单击绝不误关闭
+          if (lbZoom.scale <= 1.02) {
+            clearSingleTapTimer();
+            lbSingleTapTimer = window.setTimeout(() => {
+              lbSingleTapTimer = null;
+              if (state.lightboxOpen && lbZoom.scale <= 1.02) {
+                closeLightbox(false);
+              }
+            }, 240);
+          }
+          return;
+        }
+
+        if (prevMode === 'pan') {
+          const clamped = clampLightboxPan(lbZoom.x, lbZoom.y, lbZoom.scale);
+          lbZoom.x = clamped.x;
+          lbZoom.y = clamped.y;
+          applyLightboxTransform(true);
+          return;
+        }
+
+        if (prevMode === 'single') {
+          if (lbTouch.axis === 'x') {
+            const threshold = 48;
+            const velocityX = Math.abs(lbTouch.dx) / elapsed;
+            const trigger = Math.abs(lbTouch.dx) > threshold || (Math.abs(lbTouch.dx) > 24 && velocityX > 0.35);
+
+            els.lightboxBackdrop.classList.remove('no-transition');
+            els.lightboxMediaWrap.classList.remove('no-transition');
+            els.lightboxMediaWrap.style.transform = 'translate3d(0, 0, 0) scale(1)';
+
+            if (trigger) {
+              if (lbTouch.dx < 0) {
+                stepLightboxPhoto(1);
+              } else if (lbTouch.dx > 0) {
+                stepLightboxPhoto(-1);
+              }
+            }
+            return;
+          }
+
+          if (lbTouch.axis === 'y') {
+            const velocityY = lbTouch.dy / elapsed;
+            const shouldClose = lbTouch.dy > 85 || (lbTouch.dy > 42 && velocityY > 0.4);
+            if (shouldClose) {
+              closeLightbox(true);
+            } else {
+              resetLightboxTransforms(true);
+            }
+          }
+        }
+      }
+
+      els.lightboxViewport.addEventListener('touchend', finishLightboxTouch, { passive: false });
+      els.lightboxViewport.addEventListener('touchcancel', finishLightboxTouch, { passive: false });
+
+      // 桌面端鼠标手势（仅处理 mouse，避免与移动端触摸事件重复触发）
+      const lbMouse = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        startTime: 0,
+        dx: 0,
+        dy: 0,
+        axis: null,
+        moved: false,
+        panStartX: 0,
+        panStartY: 0,
+        lastClickTime: 0,
       };
 
       els.lightboxViewport.addEventListener('pointerdown', (e) => {
-        if (!state.lightboxOpen) return;
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (!state.lightboxOpen || e.pointerType !== 'mouse' || e.button !== 0) return;
+        clearSingleTapTimer();
 
-        lbGesture.active = true;
-        lbGesture.pointerId = e.pointerId;
-        lbGesture.startX = e.clientX;
-        lbGesture.startY = e.clientY;
-        lbGesture.startTime = performance.now();
-        lbGesture.dx = 0;
-        lbGesture.dy = 0;
-        lbGesture.axis = null;
+        lbMouse.active = true;
+        lbMouse.startX = e.clientX;
+        lbMouse.startY = e.clientY;
+        lbMouse.startTime = performance.now();
+        lbMouse.dx = 0;
+        lbMouse.dy = 0;
+        lbMouse.axis = null;
+        lbMouse.moved = false;
+        lbMouse.panStartX = lbZoom.x;
+        lbMouse.panStartY = lbZoom.y;
 
         els.lightboxBackdrop.classList.add('no-transition');
         els.lightboxMediaWrap.classList.add('no-transition');
@@ -4511,79 +4977,108 @@
       });
 
       els.lightboxViewport.addEventListener('pointermove', (e) => {
-        if (!lbGesture.active || e.pointerId !== lbGesture.pointerId) return;
-        const album = getCurrentAlbum();
-        if (!album) return;
+        if (!lbMouse.active || e.pointerType !== 'mouse') return;
+        const dx = e.clientX - lbMouse.startX;
+        const dy = e.clientY - lbMouse.startY;
+        lbMouse.dx = dx;
+        lbMouse.dy = dy;
 
-        const dx = e.clientX - lbGesture.startX;
-        const dy = e.clientY - lbGesture.startY;
-        lbGesture.dx = dx;
-        lbGesture.dy = dy;
-
-        // 超过 8px 锁定水平或垂直手势轴，避免斜向抖动与误触关闭
-        if (!lbGesture.axis && Math.hypot(dx, dy) > 8) {
-          lbGesture.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        if (Math.hypot(dx, dy) > 8) {
+          lbMouse.moved = true;
         }
 
-        if (lbGesture.axis === 'x') {
+        if (lbZoom.scale > 1.02) {
+          const clamped = clampLightboxPan(lbMouse.panStartX + dx, lbMouse.panStartY + dy, lbZoom.scale);
+          lbZoom.x = clamped.x;
+          lbZoom.y = clamped.y;
+          applyLightboxTransform(false);
+          return;
+        }
+
+        const album = getCurrentAlbum();
+        if (!album) return;
+        if (!lbMouse.axis && Math.hypot(dx, dy) > 8) {
+          lbMouse.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        }
+
+        if (lbMouse.axis === 'x') {
           const atStart = state.currentPhotoIndex === 0 && dx > 0;
           const atEnd = state.currentPhotoIndex === album.photos.length - 1 && dx < 0;
           const offsetX = (atStart || atEnd) ? dx * 0.25 : dx;
           els.lightboxMediaWrap.style.transform = `translate3d(${offsetX.toFixed(1)}px, 0, 0) scale(1)`;
-        } else if (lbGesture.axis === 'y') {
+        } else if (lbMouse.axis === 'y') {
           if (dy > 0) {
-            // 向下拖动：跟手平移、平滑缩小、纯黑背景同步变淡
             const scale = Math.max(0.74, 1 - dy / 760);
             const bgOpacity = Math.max(0.18, 1 - dy / 420);
             els.lightboxMediaWrap.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
             els.lightboxBackdrop.style.opacity = bgOpacity.toFixed(3);
           } else {
-            // 轻微上推柔和阻尼
             els.lightboxMediaWrap.style.transform = `translate3d(0, ${(dy * 0.2).toFixed(1)}px, 0) scale(1)`;
           }
         }
       });
 
-      function finishLightboxGesture(e) {
-        if (!lbGesture.active || e.pointerId !== lbGesture.pointerId) return;
-        lbGesture.active = false;
+      function finishLightboxMouse(e) {
+        if (!lbMouse.active || e.pointerType !== 'mouse') return;
+        lbMouse.active = false;
 
         if (els.lightboxViewport.releasePointerCapture) {
           try { els.lightboxViewport.releasePointerCapture(e.pointerId); } catch (_) {}
         }
 
-        const elapsed = Math.max(1, performance.now() - lbGesture.startTime);
+        const elapsed = Math.max(1, performance.now() - lbMouse.startTime);
 
-        // 未产生滑动：轻点图片或黑色背景任意区域 → 平滑缩小关闭灯箱
-        if (!lbGesture.axis) {
-          closeLightbox(false);
+        if (!lbMouse.moved && !lbMouse.axis) {
+          const now = performance.now();
+          if (now - lbMouse.lastClickTime < 260) {
+            clearSingleTapTimer();
+            lbMouse.lastClickTime = 0;
+            toggleDoubleTapZoom(e.clientX, e.clientY);
+            return;
+          }
+          lbMouse.lastClickTime = now;
+          if (lbZoom.scale <= 1.02) {
+            clearSingleTapTimer();
+            lbSingleTapTimer = window.setTimeout(() => {
+              lbSingleTapTimer = null;
+              if (state.lightboxOpen && lbZoom.scale <= 1.02) {
+                closeLightbox(false);
+              }
+            }, 240);
+          }
           return;
         }
 
-        // 水平滑动：切换上下张，绝不误触关闭
-        if (lbGesture.axis === 'x') {
+        if (lbZoom.scale > 1.02) {
+          const clamped = clampLightboxPan(lbZoom.x, lbZoom.y, lbZoom.scale);
+          lbZoom.x = clamped.x;
+          lbZoom.y = clamped.y;
+          applyLightboxTransform(true);
+          return;
+        }
+
+        if (lbMouse.axis === 'x') {
           const threshold = 48;
-          const velocityX = Math.abs(lbGesture.dx) / elapsed;
-          const trigger = Math.abs(lbGesture.dx) > threshold || (Math.abs(lbGesture.dx) > 24 && velocityX > 0.35);
+          const velocityX = Math.abs(lbMouse.dx) / elapsed;
+          const trigger = Math.abs(lbMouse.dx) > threshold || (Math.abs(lbMouse.dx) > 24 && velocityX > 0.35);
 
           els.lightboxBackdrop.classList.remove('no-transition');
           els.lightboxMediaWrap.classList.remove('no-transition');
           els.lightboxMediaWrap.style.transform = 'translate3d(0, 0, 0) scale(1)';
 
           if (trigger) {
-            if (lbGesture.dx < 0) {
+            if (lbMouse.dx < 0) {
               stepLightboxPhoto(1);
-            } else if (lbGesture.dx > 0) {
+            } else if (lbMouse.dx > 0) {
               stepLightboxPhoto(-1);
             }
           }
           return;
         }
 
-        // 垂直下拉：超过阈值平滑缩小关闭，否则平滑归位（零回弹）
-        if (lbGesture.axis === 'y') {
-          const velocityY = lbGesture.dy / elapsed;
-          const shouldClose = lbGesture.dy > 85 || (lbGesture.dy > 42 && velocityY > 0.4);
+        if (lbMouse.axis === 'y') {
+          const velocityY = lbMouse.dy / elapsed;
+          const shouldClose = lbMouse.dy > 85 || (lbMouse.dy > 42 && velocityY > 0.4);
           if (shouldClose) {
             closeLightbox(true);
           } else {
@@ -4592,8 +5087,8 @@
         }
       }
 
-      els.lightboxViewport.addEventListener('pointerup', finishLightboxGesture);
-      els.lightboxViewport.addEventListener('pointercancel', finishLightboxGesture);
+      els.lightboxViewport.addEventListener('pointerup', finishLightboxMouse);
+      els.lightboxViewport.addEventListener('pointercancel', finishLightboxMouse);
 
       /* -----------------------------------------------------------------------
          6. 键盘快捷键支持（桌面端体验加分，不增加任何界面杂元素）
