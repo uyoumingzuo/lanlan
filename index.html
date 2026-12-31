@@ -666,8 +666,8 @@
     .guide-wrap {
       display: flex;
       flex-direction: column;
-      min-height: calc(100dvh - 50px);
-      padding: 16px 18px max(14px, env(safe-area-inset-bottom));
+      min-height: auto;
+      padding: 16px 18px 28px;
     }
 
     .equipment-info {
@@ -848,9 +848,8 @@
       opacity: 1;
     }
 
-    /* 底部区域：撑满剩余高度，落款自动沉到一屏最底边 */
+    /* 底部区域：主按钮居中压阵，落款紧随其后 */
     .guide-footer {
-      flex: 1;
       margin-top: 20px;
       display: flex;
       flex-direction: column;
@@ -859,7 +858,7 @@
       width: 100%;
     }
 
-    /* 咨询按钮容器：自然流，随一屏布局稳稳压在底部 */
+    /* 咨询按钮容器：自然流，居中压阵 */
     .contact-dock {
       display: flex;
       flex-direction: column;
@@ -905,7 +904,7 @@
 
     .copy-feedback {
       margin-top: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 4px;
       height: 16px;
       font-size: 11px;
       line-height: 16px;
@@ -923,7 +922,7 @@
 
     /* 页面落款：极淡字色 + 细分隔线，退居视觉最底层 */
     .site-credit {
-      margin-top: auto;
+      margin-top: 14px;
       padding-top: 12px;
       position: relative;
       display: flex;
