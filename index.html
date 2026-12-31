@@ -664,11 +664,14 @@
        约拍须知：设备说明 + 2x2 细线价目表 + 提示框 + 互斥手风琴
        ============================================================ */
     .guide-wrap {
-      padding: 20px 18px calc(104px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100dvh - 50px);
+      padding: 16px 18px max(14px, env(safe-area-inset-bottom));
     }
 
     .equipment-info {
-      margin: 0 0 16px;
+      margin: 0 0 13px;
       font-size: 12px;
       line-height: 1.7;
       letter-spacing: 0.03em;
@@ -683,7 +686,7 @@
     }
 
     .rate-cell {
-      padding: 18px 14px;
+      padding: 15px 13px;
       border-right: 1px solid var(--border-hairline);
       border-bottom: 1px solid var(--border-hairline);
       background-color: transparent;
@@ -720,8 +723,8 @@
     }
 
     .notice-box {
-      margin-top: 20px;
-      padding: 14px 15px;
+      margin-top: 16px;
+      padding: 12px 14px;
       background-color: var(--bg-notice);
       border: 1px solid var(--border-hairline);
       font-size: 12.5px;
@@ -731,7 +734,7 @@
     }
 
     .accordion-list {
-      margin-top: 24px;
+      margin-top: 19px;
       border-top: 1px solid var(--border-hairline);
     }
 
@@ -741,7 +744,7 @@
 
     .accordion-trigger {
       width: 100%;
-      padding: 16px 2px;
+      padding: 13px 2px;
       background: transparent;
       border: none;
       display: flex;
@@ -832,7 +835,7 @@
 
     .accordion-content {
       margin: 0;
-      padding: 0 2px 18px;
+      padding: 0 2px 15px;
       font-size: 12.5px;
       line-height: 1.9;
       letter-spacing: 0.03em;
@@ -845,50 +848,31 @@
       opacity: 1;
     }
 
-    /* 落款所在：保持自然流，位于整页最末尾 */
+    /* 底部区域：撑满剩余高度，落款自动沉到一屏最底边 */
     .guide-footer {
-      margin-top: 12px;
+      flex: 1;
+      margin-top: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
+      width: 100%;
     }
 
-    /* 咨询按钮浮动坞：常驻视口底部，无需下滑即可看到，浅色渐变底不抢画面 */
+    /* 咨询按钮容器：自然流，随一屏布局稳稳压在底部 */
     .contact-dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 24;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
-      background-image: linear-gradient(
-        to top,
-        rgba(245, 244, 240, 0.97) 45%,
-        rgba(245, 244, 240, 0)
-      );
-      pointer-events: none;
-    }
-
-    .contact-dock > * {
-      pointer-events: auto;
-    }
-
-    .contact-dock .copy-feedback {
-      order: -1;
-      margin: 0 0 6px;
-      color: var(--text-muted);
+      width: 100%;
     }
 
     /* 深墨黑主按钮：整页唯一的高对比视觉焦点，宽度克制不压迫画面 */
     .contact-copy-trigger {
       width: 100%;
       max-width: 420px;
-      min-height: 46px;
-      padding: 12px 18px;
+      min-height: 44px;
+      padding: 10px 18px;
       border: 1px solid #181818;
       border-radius: 3px;
       background-color: #181818;
@@ -920,7 +904,8 @@
     }
 
     .copy-feedback {
-      margin-top: 8px;
+      margin-top: 6px;
+      margin-bottom: 12px;
       height: 16px;
       font-size: 11px;
       line-height: 16px;
@@ -938,8 +923,8 @@
 
     /* 页面落款：极淡字色 + 细分隔线，退居视觉最底层 */
     .site-credit {
-      margin-top: 44px;
-      padding-top: 18px;
+      margin-top: auto;
+      padding-top: 12px;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -948,7 +933,8 @@
 
     .site-credit::before {
       content: "";
-      width: 20px;
+      width: 18px;
+      opacity: 0.7;
       height: 1px;
       background-color: #E4E1DA;
       position: absolute;
@@ -1092,7 +1078,7 @@
               <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
             </div>
             <div class="site-credit">
-              <button type="button" id="creditCopyBtn" class="site-credit-trigger">页面由 座右铭 定制 · 同款咨询 15546267896</button>
+              <button type="button" id="creditCopyBtn" class="site-credit-trigger">页面由 座右铭 设计 · 定制咨询 15546267896</button>
               <span id="creditCopyFeedback" class="site-credit-feedback" aria-live="polite">已复制联系方式</span>
             </div>
           </footer>
