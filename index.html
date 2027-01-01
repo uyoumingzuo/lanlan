@@ -4036,6 +4036,80 @@
         });
       }
 
+      // ===== 克制型智能预加载 =====
+      // 串行空闲队列：页面 load 后延迟 1500ms，仅加载前 4 组相册每组前 3 张（跳过已加载的封面第 1 张）
+      const idlePreload = {
+        queue: [],
+        running: false,
+        paused: false,
+        done: new Set(),
+        start() {
+          const albums = (SITE_CONFIG.albums || []).slice(0, 4);
+          albums.forEach((album) => {
+            if (!album || !album.photos) return;
+            // 跳过第 1 张（已作为封面加载），取前 3 张后续照片
+            for (let i = 1; i < Math.min(4, album.photos.length); i++) {
+              const raw = album.photos[i];
+              const url = encodeAssetUrl(raw);
+              if (!this.done.has(url)) {
+                this.done.add(url);
+                this.queue.push(url);
+              }
+            }
+          });
+          this.pump();
+        },
+        pump() {
+          if (this.running || this.paused || this.queue.length === 0) return;
+          this.running = true;
+          const url = this.queue.shift();
+          const img = new Image();
+          const next = () => {
+            this.running = false;
+            // 关闭画册回到首页后若队列未跑完再继续
+            if (!this.paused) this.pump();
+          };
+          img.onload = next;
+          img.onerror = next;
+          img.src = url;
+        },
+        setPaused(paused) {
+          this.paused = paused;
+          if (!paused) this.pump();
+        },
+      };
+
+      // 页面 load 完成并延迟 1500ms 后启动（兼容 iOS Safari / 微信，用 setTimeout 兜底）
+      const startIdlePreload = () => {
+        window.setTimeout(() => idlePreload.start(), 1500);
+      };
+      if (document.readyState === 'complete') {
+        startIdlePreload();
+      } else {
+        window.addEventListener('load', startIdlePreload);
+      }
+
+      // 触碰抢跑：手指刚碰到封面卡片，立即预加载该相册前 3 张（Set 去重）
+      const touchPreloadSet = new Set();
+      const preloadAlbumOnTouch = (album) => {
+        if (!album || !album.photos) return;
+        for (let i = 1; i < Math.min(4, album.photos.length); i++) {
+          const url = encodeAssetUrl(album.photos[i]);
+          if (touchPreloadSet.has(url)) continue;
+          touchPreloadSet.add(url);
+          const img = new Image();
+          img.src = url;
+        }
+      };
+      els.albumGrid.addEventListener('pointerdown', (e) => {
+        const card = e.target.closest('.album-card');
+        if (!card) return;
+        const idx = Number(card.dataset.albumIndex);
+        if (Number.isNaN(idx)) return;
+        const album = SITE_CONFIG.albums[idx];
+        if (album) preloadAlbumOnTouch(album);
+      }, { passive: true });
+
       function computeFanGeometry(count, deckWidth) {
         // 依据张数与容器宽度计算舒展弧形扇面，同时限制多图相册（10~18张）最大偏角与下垂量防止出界
         const usableWidth = Math.max(260, Math.min(deckWidth || 360, 410));
@@ -4311,6 +4385,8 @@
         state.currentAlbumIndex = albumIndex;
         state.currentPhotoIndex = 0;
         state.overlayOpen = true;
+        // 打开画册：暂停后台空闲预加载，确保带宽留给当前画册
+        idlePreload.setPaused(true);
 
         // 动态氛围底色平滑过渡
         els.albumOverlay.style.backgroundColor = album.ambientTint || '#F5F2EB';
@@ -4340,6 +4416,8 @@
         els.albumOverlay.setAttribute('aria-hidden', 'true');
         document.documentElement.style.overflowY = '';
         updateBackToTopVisibility();
+        // 关闭画册回到首页：若后台预加载队列未跑完则继续
+        idlePreload.setPaused(false);
       }
 
       // 绑定外层网格点击打开相册（带极短防穿透保护，避免退出覆盖层时误点底层封面）
