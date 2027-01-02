@@ -1079,8 +1079,7 @@
               <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
             </div>
             <div class="site-credit">
-              <button type="button" id="creditCopyBtn" class="site-credit-trigger">页面由 座右铭 设计 · 定制微信 15546267896</button>
-              <span id="creditCopyFeedback" class="site-credit-feedback" aria-live="polite">已复制</span>
+              <a href="https://solopage.xyz" target="_blank" rel="noopener noreferrer" class="site-credit-trigger" style="text-decoration: none;">由 座右铭 设计 · 查看更多网页案例 ↗</a>
             </div>
           </footer>
         </div>
@@ -1819,7 +1818,7 @@
       // 约拍须知配置（全程零 Emoji、零感叹号）
       bookingGuide: {
         // 价目表正上方极简设备说明
-        equipment: '设备：富士 X-S20 · XF 16-55mm 二代',
+        equipment: '富士 X-S20 + 16-55mm 二代镜头（镜头价值 ¥8390，出片质感在线）',
         // 2x2 细线价目表
         rates: [
           { label: '单人室内', price: '¥100', unit: '/ h' },
@@ -1834,22 +1833,22 @@
           {
             num: '01',
             title: '预约与定金规则',
-            content: '定金 50r，预约以付定为准；如需取消或改期需要提前 48 小时告知，否则定金不退。',
+            content: '定金 ¥50，预约以付定为准；如需取消或改期，请提前 48 小时告知，否则定金不退。',
           },
           {
             num: '02',
             title: '计时与迟到说明',
-            content: '不足 1h 按 1h 计算，超时 10min 以上按半小时计算，超时 30min 以上按一小时计算。时长从约定见面时间开始计算，迟到超过 30 分钟当日拍摄取消且定金不退；如需转场，转场时间计入拍摄时长内。',
+            content: '拍摄不足 1 小时按 1 小时计费；超时 10 分钟以上按半小时计费，超时 30 分钟以上按 1 小时计费。时长自约定见面时间起算，迟到超过 30 分钟当日拍摄取消且定金不退；如需转场，转场时间计入拍摄时长内。',
           },
           {
             num: '03',
             title: '交通与场地门票',
-            content: '往返交通费用需由客户提供，优先公交地铁出行，如需打车会提前说明；如拍摄地需要门票，门票费用需由客户提供。',
+            content: '往返交通费及场地门票（如有）均由客户承担；交通优先选择公交地铁，如需打车会提前沟通。',
           },
           {
             num: '04',
             title: '返图与精修细则',
-            content: '支付所有费用后底片全返；拍摄 1h 修 4 张，以此类推，上限 9 张，偏自然修图风格；返图后可免费调整一次，每次修图周期为 3 天。',
+            content: '结清尾款后底片全返；拍摄 1 小时含精修 4 张（以此类推，上限 9 张），偏自然修图风格；返图后支持免费微调一次，修图周期为 3 天。',
           },
         ],
         // 底部联系方式与轻点复制配置
@@ -1876,7 +1875,6 @@
         lightboxOpen: false,
         lastOverlayCloseTime: 0,
         copyTimer: null,
-        creditCopyTimer: null,
       };
 
       // DOM 引用
@@ -1895,8 +1893,6 @@
         noticeBox: document.getElementById('noticeBox'),
         accordionList: document.getElementById('accordionList'),
         contactCopyBtn: document.getElementById('contactCopyBtn'),
-        creditCopyBtn: document.getElementById('creditCopyBtn'),
-        creditCopyFeedback: document.getElementById('creditCopyFeedback'),
         copyFeedback: document.getElementById('copyFeedback'),
         albumOverlay: document.getElementById('albumOverlay'),
         stageArea: document.getElementById('stageArea'),
@@ -2173,18 +2169,6 @@
           }, 1500);
         });
 
-        // 页面落款：静默复制定制方联系方式（此函数仅执行一次，使用独立定时器避免与摄影师按钮冲突）
-        els.creditCopyBtn.addEventListener('click', () => {
-          copyTextSilently('15546267896');
-          els.creditCopyFeedback.classList.add('is-visible');
-          if (state.creditCopyTimer) {
-            window.clearTimeout(state.creditCopyTimer);
-          }
-          state.creditCopyTimer = window.setTimeout(() => {
-            els.creditCopyFeedback.classList.remove('is-visible');
-            state.creditCopyTimer = null;
-          }, 1500);
-        });
 
         // 渲染 4 条手风琴折叠细则（默认全部收起，点击互斥展开）
         const accFrag = document.createDocumentFragment();
